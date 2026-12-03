@@ -58,7 +58,7 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  animation:teaser-reveal var(--teaser-duration) var(--teaser-ease) both}
 #teaser-overlay.playing.page-fold #teaser-art{
  opacity:1;filter:none;transform:none;
- animation:teaser-page-fold var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
+ animation:teaser-page-fold var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
 #teaser-overlay.playing.dissolve #teaser-art{
  animation:teaser-dissolve var(--teaser-duration) ease-in-out both}
 #teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}
@@ -66,20 +66,27 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
    promotional image is exposed ONLY beneath the peeled-away corner. */
 #teaser-fold-flap{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;
  background:linear-gradient(127deg,
-  color-mix(in srgb,var(--bg),black 18%) 0%,
-  var(--bg) 28%,
-  color-mix(in srgb,var(--bg),white 24%) 54%,
-  #dce7fa 72%,#fff 84%,#9eafce 100%);
- filter:drop-shadow(-11px 15px 11px rgba(0,0,0,.48));
- transform-origin:100% 0%;will-change:clip-path,opacity,filter}
+  color-mix(in srgb,var(--bg),black 25%) 0%,
+  var(--bg) 21%,
+  color-mix(in srgb,var(--bg),white 12%) 44%,
+  #98b2d5 61%,#eff4ff 73%,#fff 82%,#b8c7dd 92%,#546a91 100%);
+ filter:drop-shadow(-15px 19px 14px rgba(0,0,0,.62));
+ transform-origin:100% 0%;will-change:clip-path,opacity,filter;backface-visibility:hidden}
 #teaser-overlay.page-fold #teaser-fold-flap{display:block}
 #teaser-overlay.playing.page-fold #teaser-fold-flap{
- animation:teaser-page-curl var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
-#teaser-overlay.page-fold::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
- background:linear-gradient(138deg,transparent 45%,rgba(255,255,255,.26) 50%,transparent 57%);
- opacity:0;transform:translate(28%,-18%);will-change:transform,opacity}
-#teaser-overlay.playing.page-fold::after{
- animation:teaser-fold-sheen var(--teaser-duration) var(--teaser-ease) both}
+ animation:teaser-page-curl var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
+/* Stationary gradients inside the moving paper create a curved underside and
+   a shaded crease, without any sweeping spotlight on the revealed image. */
+#teaser-fold-flap::before,#teaser-fold-flap::after{
+ content:"";position:absolute;inset:0;pointer-events:none}
+#teaser-fold-flap::before{
+ background:linear-gradient(140deg,transparent 35%,rgba(255,255,255,.19) 53%,
+ rgba(255,255,255,.52) 70%,rgba(3,13,40,.20) 91%);
+ mix-blend-mode:screen}
+#teaser-fold-flap::after{
+ background:linear-gradient(117deg,rgba(0,0,0,.18),transparent 36%,
+ rgba(0,0,0,.08) 59%,transparent 73%,rgba(0,0,0,.37));
+ opacity:.8}
 #teaser-ring{position:absolute;left:100%;top:0%;width:min(80vmin,850px);aspect-ratio:1;
  border:clamp(3px,.45vw,9px) solid var(--accent);border-radius:50%;
  box-shadow:0 0 26px var(--accent),inset 0 0 24px var(--accent);
@@ -130,12 +137,7 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  85%{clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
  94%{clip-path:polygon(94% 0,98% 9%,100% 9%,97% 0)}
  100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
-@keyframes teaser-fold-sheen{
- 0%{opacity:0;transform:translate(28%,-18%)}
- 12%{opacity:.45;transform:translate(15%,-9%)}
- 42%,62%{opacity:.20;transform:translate(-28%,26%)}
- 84%{opacity:.45;transform:translate(15%,-9%)}
- 100%{opacity:0;transform:translate(28%,-18%)}}
+
 @keyframes teaser-dissolve{
  0%{opacity:0;filter:blur(15px);transform:scale(1.03)}
  18%{opacity:.38;filter:blur(5px)}
