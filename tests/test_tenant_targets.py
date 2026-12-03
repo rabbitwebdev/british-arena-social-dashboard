@@ -404,6 +404,58 @@ class MilestoneTests(unittest.TestCase):
         self.assertEqual(result["display_duration"],30)
         self.assertIsNotNone(result["event_id"])
 
+    def test_teaser_defaults_validation_and_per_step_settings(self):
+        base={"enabled":True,"goal":1300,"message":"Reached","animation":"confetti"}
+        original=tenant_targets.validate({"facebook":base})["facebook"]
+        self.assertFalse(original["teaser_enabled"])
+        self.assertEqual(original["teaser_interval"],10)
+        for seconds in (5,10,60,120):
+            with self.subTest(seconds=seconds):
+                stages=tenant_targets.validate({"facebook":{
+                    **base,"teaser_enabled":True,"teaser_interval":seconds,
+                    "next_targets":[{**base,"goal":1400,"teaser_enabled":True,
+                                     "teaser_interval":15}]}})
+                first,second=tenant_targets.stages(stages["facebook"])
+                self.assertEqual(first["teaser_interval"],seconds)
+                self.assertEqual(second["teaser_interval"],15)
+                self.assertTrue(first["teaser_enabled"])
+        for wrong in (0,4,121,True,10.5,"10",None):
+            with self.subTest(wrong=wrong):
+                with self.assertRaises(ValueError):
+                    tenant_targets.validate({"facebook":{**base,"teaser_interval":wrong}})
+        for wrong in ("yes",0,None):
+            with self.subTest(enabled=wrong):
+                with self.assertRaises(ValueError):
+                    tenant_targets.validate({"facebook":{**base,"teaser_enabled":wrong}})
+
+    def test_teaser_follows_next_milestone_after_completed_display(self):
+        from unittest.mock import patch
+        root=tenant_screens.get_config(self.db,self.org)["settings"]
+        root["targets"]={"facebook":{
+            "enabled":True,"goal":1300,"message":"First","animation":"confetti",
+            "display_duration":5,"teaser_enabled":True,"teaser_interval":10,
+            "next_targets":[{"enabled":True,"goal":1400,"message":"Second",
+                             "animation":"fireworks","teaser_enabled":True,
+                             "teaser_interval":20}]}}
+        with patch.object(tenant_targets.time,"time",return_value=9000):
+            tenant_screens.save_config(self.db,self.org,root)
+            tenant_screens.publish(self.db,self.org)
+            self.poll(fb=1299)
+            before=self.events()["facebook"]
+            self.assertTrue(before["teaser_enabled"])
+            self.assertEqual(before["teaser_interval"],10)
+            self.poll(fb=1300)
+            reached=self.events()["facebook"]
+            self.assertEqual(reached["state"],"reached")
+            self.assertEqual(reached["teaser_interval"],10)
+        with patch.object(tenant_targets.time,"time",return_value=9005):
+            self.poll(fb=1350)
+            next_target=self.events()["facebook"]
+            self.assertEqual(next_target["goal"],1400)
+            self.assertEqual(next_target["state"],"armed")
+            self.assertTrue(next_target["teaser_enabled"])
+            self.assertEqual(next_target["teaser_interval"],20)
+
     def test_invalid_target_rejected_without_mutating_config(self):
         base=tenant_screens.get_config(self.db,self.org)["settings"]
         bad=[
