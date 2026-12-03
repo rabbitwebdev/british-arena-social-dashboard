@@ -116,22 +116,23 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  0%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
  44%,61%{clip-path:polygon(0 0,50% 100%,64% 100%,14% 0)}
  100%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
-/* Vertical blinds: the image is fixed behind twelve independent slats.
-   The wall-coloured slats rotate edge-on, revealing the picture beneath. */
-#teaser-blinds{display:none;position:absolute;inset:0;z-index:1;
+/* The blinds ARE the social wall: each turning slat contains a frozen
+   full-size copy of the real wall, cropped to its corresponding screen strip.
+   There are no extra coloured panels over the wall. Artwork lies underneath. */
+#teaser-blinds{display:none;position:absolute;inset:0;z-index:2;
  pointer-events:none;perspective:1400px;transform-style:preserve-3d}
 #teaser-overlay.vertical-blinds #teaser-blinds{display:block}
-#teaser-overlay.vertical-blinds #teaser-art{display:none}
-.teaser-blind-slat{position:absolute;top:0;bottom:0;width:8.33333334%;
- background-repeat:no-repeat;background-color:var(--bg);background-size:1200% 100%}
-#teaser-overlay.vertical-blinds.no-art .teaser-blind-slat{background-color:transparent}
-.teaser-blind-slat::before{content:"";position:absolute;inset:0;
- transform:rotateY(0deg);transform-origin:50% 50%;backface-visibility:visible;
- background:linear-gradient(90deg,color-mix(in srgb,var(--bg),white 14%),
- var(--bg) 55%,color-mix(in srgb,var(--bg),black 23%));
- box-shadow:inset 3px 0 6px rgba(255,255,255,.22),inset -4px 0 8px rgba(0,0,0,.4);
- will-change:transform}
-#teaser-overlay.playing.vertical-blinds .teaser-blind-slat::before{
+.teaser-blind-slat{position:absolute;top:0;bottom:0;
+ width:calc(100% / 12);overflow:hidden;background:var(--bg);
+ transform-origin:50% 50%;backface-visibility:visible;
+ transform:rotateY(0deg);will-change:transform}
+.teaser-blind-wall{position:absolute;top:0;left:0;
+ width:100vw;height:100vh;overflow:hidden;max-width:none;
+ pointer-events:none}
+.teaser-blind-wall #stage{position:absolute;inset:0 auto auto 0;
+ width:100vw!important;height:100vh!important;max-width:none;
+ margin:0;pointer-events:none}
+#teaser-overlay.playing.vertical-blinds .teaser-blind-slat{
  animation:teaser-blind-turn var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
 @keyframes teaser-blind-turn{
  0%{transform:rotateY(0deg)}
@@ -362,17 +363,30 @@ function playTeaser(item){
  if(src)art.src=src;else art.removeAttribute("src");
  emoji.hidden=!!src;
  emoji.textContent=({confetti:"🎉",fireworks:"🎆",football:"⚽",celebrate:"✨",image_only:"✨"})[item.animation]||"✨";
- // Cache-friendly image segments, each mapped to its original 1/12th of the
- // same picture. Only construct slats for the selected blinds effect.
+ // Freeze the ACTUAL wall DOM in 12 horizontal slices. Each vertical slat
+ // carries the real counts, logos, text, images and layout as it rotates.
+ // The promotional image remains fixed underneath, not painted on the slats.
  const blinds=$("teaser-blinds");
  blinds.replaceChildren();
  if(style==="vertical-blinds"){
+   const stage=$("stage"),width=window.innerWidth,height=window.innerHeight;
    for(let i=0;i<12;i++){
      const slat=document.createElement("div");
      slat.className="teaser-blind-slat";
      slat.style.left=(i*100/12)+"%";
-     slat.style.backgroundPosition=(i*100/11)+"% center";
-     if(src)slat.style.backgroundImage="url("+JSON.stringify(src)+")";
+     const slice=document.createElement("div");
+     slice.className="teaser-blind-wall";
+     slice.style.width=width+"px";
+     slice.style.height=height+"px";
+     slice.style.left=-(i*width/12)+"px";
+     const wall=stage.cloneNode(true);
+     wall.setAttribute("aria-hidden","true");
+     wall.inert=true;
+     wall.style.width=width+"px";
+     wall.style.minHeight=height+"px";
+     wall.style.height=height+"px";
+     slice.appendChild(wall);
+     slat.appendChild(slice);
      blinds.appendChild(slat);
    }
  }
