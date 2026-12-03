@@ -57,25 +57,19 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 #teaser-overlay.playing{visibility:visible;animation:teaser-overlay-hold var(--teaser-duration) linear both}
 #teaser-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
  opacity:1;filter:none;will-change:clip-path,mask-image;backface-visibility:hidden}
-/* Searchlight: the promotional IMAGE is the light. Outside the soft beam the
-   actual social wall remains unchanged; the centre is fully opaque. */
+/* Search Spotlight: the image itself is revealed in a larger, clean beam.
+   No decorative shadow, glow or halo overlays the live social wall. */
 #teaser-overlay.spotlight #teaser-art,
 #teaser-overlay.spotlight #teaser-emoji{
  --search-x:18%;--search-y:36%;
- -webkit-mask-image:radial-gradient(ellipse 23vmin 23vmin at var(--search-x) var(--search-y),
- #000 0%,#000 52%,rgba(0,0,0,.82) 67%,transparent 100%);
- mask-image:radial-gradient(ellipse 23vmin 23vmin at var(--search-x) var(--search-y),
- #000 0%,#000 52%,rgba(0,0,0,.82) 67%,transparent 100%)}
+ -webkit-mask-image:radial-gradient(ellipse 25.3vmin 25.3vmin at var(--search-x) var(--search-y),
+ #000 0%,#000 58%,rgba(0,0,0,.88) 74%,transparent 100%);
+ mask-image:radial-gradient(ellipse 25.3vmin 25.3vmin at var(--search-x) var(--search-y),
+ #000 0%,#000 58%,rgba(0,0,0,.88) 74%,transparent 100%)}
 #teaser-overlay.playing.spotlight #teaser-art,
 #teaser-overlay.playing.spotlight #teaser-emoji{
  animation:teaser-searchlight var(--teaser-duration) ease-in-out both}
-#teaser-overlay.spotlight::after{content:"";position:absolute;inset:0;
- pointer-events:none;opacity:0;
- background:radial-gradient(ellipse 24vmin 24vmin at var(--search-x) var(--search-y),
- transparent 53%,rgba(255,255,255,.24) 70%,transparent 94%);
- --search-x:18%;--search-y:36%}
-#teaser-overlay.playing.spotlight::after{
- animation:teaser-searchlight var(--teaser-duration) ease-in-out both}
+#teaser-overlay.spotlight::after{display:none}
 /* Page peel: one diagonal opening followed by its exact reverse.
    75% of the artwork is visible at its widest, with no translucent image. */
 #teaser-overlay.page-fold #teaser-art{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
