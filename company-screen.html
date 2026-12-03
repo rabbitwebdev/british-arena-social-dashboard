@@ -115,6 +115,71 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  0%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
  44%,61%{clip-path:polygon(0 0,50% 100%,64% 100%,14% 0)}
  100%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
+/* Vertical blind slats rotate around their own centre hinges. Each slat
+   carries its exact horizontal slice of the uploaded full-colour artwork. */
+#teaser-blinds{display:none;position:absolute;inset:0;z-index:1;
+ pointer-events:none;perspective:1400px;transform-style:preserve-3d}
+#teaser-overlay.vertical-blinds #teaser-blinds{display:block}
+.teaser-blind-slat{position:absolute;top:0;bottom:0;width:8.33333334%;
+ transform-origin:50% 50%;backface-visibility:visible;transform:rotateY(88deg);
+ background-repeat:no-repeat;background-color:var(--bg);background-size:1200% 100%;
+ box-shadow:inset 2px 0 5px rgba(255,255,255,.30),inset -3px 0 7px rgba(0,0,0,.4);
+ will-change:transform}
+.teaser-blind-slat::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(90deg,rgba(0,0,0,.48),transparent 20%,
+ transparent 77%,rgba(0,0,0,.36));pointer-events:none}
+#teaser-overlay.playing.vertical-blinds .teaser-blind-slat{
+ animation:teaser-blind-turn var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
+@keyframes teaser-blind-turn{
+ 0%{transform:rotateY(88deg)}
+ 42%,64%{transform:rotateY(0deg)}
+ 100%{transform:rotateY(88deg)}}
+/* When no image is uploaded, the fallback emoji is revealed between the slats. */
+#teaser-overlay.vertical-blinds #teaser-emoji{
+ clip-path:inset(0 50% 0 50%)}
+#teaser-overlay.playing.vertical-blinds #teaser-emoji{
+ animation:teaser-door-opening var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
+
+/* Two solid hinged door leaves swing outwards. The untouched image is clipped
+   to the widening doorway, so the wall remains visible outside the opening. */
+#teaser-doors{display:none;position:absolute;inset:0;z-index:2;
+ pointer-events:none;perspective:1300px;transform-style:preserve-3d}
+#teaser-overlay.swing-doors #teaser-doors{display:block}
+.teaser-door{position:absolute;top:0;bottom:0;width:50%;
+ background:linear-gradient(103deg,color-mix(in srgb,var(--bg),white 15%),
+ var(--bg) 32%,color-mix(in srgb,var(--bg),black 24%) 93%);
+ border:1px solid rgba(255,255,255,.12);
+ backface-visibility:visible;
+ box-shadow:0 0 24px rgba(0,0,0,.35),inset 0 0 28px rgba(0,0,0,.22);
+ will-change:transform}
+.teaser-door::after{content:"";position:absolute;inset:3% 5%;
+ border:2px solid rgba(255,255,255,.12);pointer-events:none;
+ box-shadow:inset 0 0 25px rgba(0,0,0,.2)}
+.teaser-door-left{left:0;transform-origin:0 50%}
+.teaser-door-right{right:0;transform-origin:100% 50%;
+ background:linear-gradient(257deg,color-mix(in srgb,var(--bg),white 15%),
+ var(--bg) 32%,color-mix(in srgb,var(--bg),black 24%) 93%)}
+#teaser-overlay.playing.swing-doors .teaser-door-left{
+ animation:teaser-door-left var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
+#teaser-overlay.playing.swing-doors .teaser-door-right{
+ animation:teaser-door-right var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
+#teaser-overlay.swing-doors #teaser-art,
+#teaser-overlay.swing-doors #teaser-emoji{clip-path:inset(0 50% 0 50%)}
+#teaser-overlay.playing.swing-doors #teaser-art,
+#teaser-overlay.playing.swing-doors #teaser-emoji{
+ animation:teaser-door-opening var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
+@keyframes teaser-door-left{
+ 0%{transform:rotateY(0deg)}
+ 42%,64%{transform:rotateY(-87deg)}
+ 100%{transform:rotateY(0deg)}}
+@keyframes teaser-door-right{
+ 0%{transform:rotateY(0deg)}
+ 42%,64%{transform:rotateY(87deg)}
+ 100%{transform:rotateY(0deg)}}
+@keyframes teaser-door-opening{
+ 0%{clip-path:inset(0 50% 0 50%)}
+ 42%,64%{clip-path:inset(0 0 0 0)}
+ 100%{clip-path:inset(0 50% 0 50%)}}
 @media(prefers-reduced-motion:reduce){#teaser-overlay{display:none!important}}
 #milestone{position:fixed;inset:0;z-index:10;background:rgba(5,13,43,.94);display:flex;
  flex-direction:column;align-items:center;justify-content:center;gap:3vh;
@@ -168,6 +233,8 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 <div id="teaser-overlay" aria-hidden="true">
  <img id="teaser-art" alt="" hidden><div id="teaser-emoji" hidden></div><div id="teaser-ring"></div>
  <div id="teaser-fold-flap" aria-hidden="true"></div>
+ <div id="teaser-blinds" aria-hidden="true"></div>
+ <div id="teaser-doors" aria-hidden="true"><div class="teaser-door teaser-door-left"></div><div class="teaser-door teaser-door-right"></div></div>
 </div>
 <div id="celebration" aria-live="polite"></div><div id="status"></div>
 <div id="milestone" role="status" aria-live="polite" aria-atomic="true">
@@ -291,12 +358,27 @@ function updateSocialQr(){
 function playTeaser(item){
  if(!item||$("milestone").classList.contains("show")||Date.now()<teaserPlayingUntil)return;
  const overlay=$("teaser-overlay"),art=$("teaser-art"),emoji=$("teaser-emoji");
- const style=item.teaser_style==="page_fold"?"page-fold":"spotlight";
+ const style=({page_fold:"page-fold",vertical_blinds:"vertical-blinds",
+   swing_doors:"swing-doors"})[item.teaser_style]||"spotlight";
  const src=imageSource(item.celebration_image||"");
  art.hidden=!src;
  if(src)art.src=src;else art.removeAttribute("src");
  emoji.hidden=!!src;
  emoji.textContent=({confetti:"🎉",fireworks:"🎆",football:"⚽",celebrate:"✨",image_only:"✨"})[item.animation]||"✨";
+ // Cache-friendly image segments, each mapped to its original 1/12th of the
+ // same picture. Only construct slats for the selected blinds effect.
+ const blinds=$("teaser-blinds");
+ blinds.replaceChildren();
+ if(style==="vertical-blinds"){
+   for(let i=0;i<12;i++){
+     const slat=document.createElement("div");
+     slat.className="teaser-blind-slat";
+     slat.style.left=(i*100/12)+"%";
+     slat.style.backgroundPosition=(i*100/11)+"% center";
+     if(src)slat.style.backgroundImage="url("+JSON.stringify(src)+")";
+     blinds.appendChild(slat);
+   }
+ }
  overlay.className="";
  overlay.classList.add(style);
  void overlay.offsetWidth;
@@ -479,7 +561,7 @@ if(previewMode){
       typeof item.message!=="string"||item.message.length>240||
       !["celebrate","confetti","football","fireworks","image_only"].includes(item.animation)||
       (item.animation==="image_only"&&!item.celebration_image)||
-      (item.teaser_style!==undefined&&!["spotlight","page_fold","ripple","dissolve"].includes(item.teaser_style))||
+      (item.teaser_style!==undefined&&!["spotlight","page_fold","vertical_blinds","swing_doors","ripple","dissolve"].includes(item.teaser_style))||
       (item.celebration_image&& !/^media:[a-f0-9]{32}$/.test(item.celebration_image))||
       (item.timer_enabled!==undefined&&typeof item.timer_enabled!=="boolean")||
       (item.timer_message!==undefined&&(typeof item.timer_message!=="string"||
