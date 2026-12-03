@@ -202,10 +202,23 @@ class MilestonePreviewTests(unittest.TestCase):
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
         self.assertIn("43%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
         self.assertIn("76%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
-        self.assertIn("76%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:none;opacity:.65}",screen)
+        self.assertIn("78%{clip-path:polygon(52% 0,100% 0,100% 78%);opacity:.65}",screen)
         self.assertIn("76%{opacity:.65;filter:blur(0);transform:scale(1)}",screen)
         self.assertIn("100%{opacity:0;filter:blur(3px)",screen)
         self.assertIn("78%{opacity:1}100%{opacity:0}",screen)
+
+    def test_page_fold_peels_wall_corner_instead_of_folding_promo_artwork(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertIn('id="teaser-fold-flap" aria-hidden="true"',screen)
+        self.assertIn("#teaser-overlay.page-fold #teaser-fold-flap{display:block}",screen)
+        self.assertIn("animation:teaser-page-curl var(--teaser-duration)",screen)
+        self.assertIn("44%{clip-path:polygon(52% 0,100% 0,100% 78%);opacity:.65}",screen)
+        self.assertIn("44%{clip-path:polygon(52% 0,100% 78%,53% 59%);opacity:.98}",screen)
+        self.assertIn("background:linear-gradient(145deg,var(--bg)",screen)
+        self.assertIn("teaser-fold-sheen",screen)
+        self.assertIn("filter:drop-shadow(-12px 16px 12px",screen)
+        self.assertIn("#teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}",screen)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
