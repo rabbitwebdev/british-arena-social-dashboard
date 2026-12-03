@@ -216,8 +216,8 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
         self.assertIn("44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
         self.assertIn("background:linear-gradient(127deg",screen)
-        self.assertIn("teaser-fold-sheen",screen)
-        self.assertIn("filter:drop-shadow(-11px 15px 11px",screen)
+        self.assertIn("#teaser-fold-flap::before,#teaser-fold-flap::after",screen)
+        self.assertIn("filter:drop-shadow(-15px 19px 14px",screen)
         self.assertIn("#teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}",screen)
 
     def test_page_peel_opens_seventy_five_percent_then_returns_to_corner(self):
@@ -244,8 +244,20 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("30%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
         self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
         self.assertIn("73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
-        self.assertIn("cubic-bezier(.45,0,.55,1)",screen)
-        self.assertIn("color-mix(in srgb,var(--bg),black 18%)",screen)
+        self.assertIn("cubic-bezier(.42,0,.58,1)",screen)
+        self.assertIn("color-mix(in srgb,var(--bg),black 25%)",screen)
+
+    def test_page_peel_has_no_moving_spotlight_and_uses_paper_crease_shading(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertNotIn("teaser-fold-sheen",screen)
+        self.assertNotIn("teaser-fold-spotlight",screen)
+        self.assertIn("#teaser-fold-flap::before,#teaser-fold-flap::after",screen)
+        self.assertIn("rgba(0,0,0,.37)",screen)
+        self.assertIn("backface-visibility:hidden",screen)
+        self.assertIn("opacity:1;filter:none;transform:none;",screen)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
+        self.assertIn("73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
