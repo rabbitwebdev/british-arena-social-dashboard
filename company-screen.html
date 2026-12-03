@@ -115,31 +115,27 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  0%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
  44%,61%{clip-path:polygon(0 0,50% 100%,64% 100%,14% 0)}
  100%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
-/* Vertical blind slats rotate around their own centre hinges. Each slat
-   carries its exact horizontal slice of the uploaded full-colour artwork. */
+/* Vertical blinds: the image is fixed behind twelve independent slats.
+   The wall-coloured slats rotate edge-on, revealing the picture beneath. */
 #teaser-blinds{display:none;position:absolute;inset:0;z-index:1;
  pointer-events:none;perspective:1400px;transform-style:preserve-3d}
 #teaser-overlay.vertical-blinds #teaser-blinds{display:block}
+#teaser-overlay.vertical-blinds #teaser-art{display:none}
 .teaser-blind-slat{position:absolute;top:0;bottom:0;width:8.33333334%;
- transform-origin:50% 50%;backface-visibility:visible;transform:rotateY(88deg);
- background-repeat:no-repeat;background-color:var(--bg);background-size:1200% 100%;
- box-shadow:inset 2px 0 5px rgba(255,255,255,.30),inset -3px 0 7px rgba(0,0,0,.4);
+ background-repeat:no-repeat;background-color:var(--bg);background-size:1200% 100%}
+#teaser-overlay.vertical-blinds.no-art .teaser-blind-slat{background-color:transparent}
+.teaser-blind-slat::before{content:"";position:absolute;inset:0;
+ transform:rotateY(0deg);transform-origin:50% 50%;backface-visibility:visible;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--bg),white 14%),
+ var(--bg) 55%,color-mix(in srgb,var(--bg),black 23%));
+ box-shadow:inset 3px 0 6px rgba(255,255,255,.22),inset -4px 0 8px rgba(0,0,0,.4);
  will-change:transform}
-.teaser-blind-slat::after{content:"";position:absolute;inset:0;
- background:linear-gradient(90deg,rgba(0,0,0,.48),transparent 20%,
- transparent 77%,rgba(0,0,0,.36));pointer-events:none}
-#teaser-overlay.playing.vertical-blinds .teaser-blind-slat{
+#teaser-overlay.playing.vertical-blinds .teaser-blind-slat::before{
  animation:teaser-blind-turn var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
 @keyframes teaser-blind-turn{
- 0%{transform:rotateY(88deg)}
- 42%,64%{transform:rotateY(0deg)}
- 100%{transform:rotateY(88deg)}}
-/* When no image is uploaded, the fallback emoji is revealed between the slats. */
-#teaser-overlay.vertical-blinds #teaser-emoji{
- clip-path:inset(0 50% 0 50%)}
-#teaser-overlay.playing.vertical-blinds #teaser-emoji{
- animation:teaser-door-opening var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
-
+ 0%{transform:rotateY(0deg)}
+ 42%,64%{transform:rotateY(88deg)}
+ 100%{transform:rotateY(0deg)}}
 /* Two solid hinged door leaves swing outwards. The untouched image is clipped
    to the widening doorway, so the wall remains visible outside the opening. */
 #teaser-doors{display:none;position:absolute;inset:0;z-index:2;
@@ -381,6 +377,7 @@ function playTeaser(item){
  }
  overlay.className="";
  overlay.classList.add(style);
+ overlay.classList.toggle("no-art",!src);
  void overlay.offsetWidth;
  overlay.classList.add("playing");
  teaserPlayingUntil=Date.now()+4800;
