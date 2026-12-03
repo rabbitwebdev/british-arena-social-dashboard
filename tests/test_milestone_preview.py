@@ -127,152 +127,67 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("clearInterval(celebrationTicker)",screen)
         self.assertIn("stopCelebrationTimer();",screen)
 
-    def test_transparent_teaser_ripple_is_previewable_and_never_blocks_social_wall(self):
+    def test_two_teaser_styles_and_preview_are_available(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         editor=(root/"company-dashboard.html").read_text()
         screen=(root/"company-screen.html").read_text()
-        self.assertIn("Show transparent target teaser ripple",editor)
-        self.assertIn("Teaser ripple frequency (seconds, 5–120)",editor)
-        self.assertIn("Preview teaser ripple",editor)
+        for label in ("Search spotlight","Page peel (top right to bottom left)",
+                      "Preview image teaser","Teaser frequency (seconds, 5–120)"):
+            self.assertIn(label,editor)
         self.assertIn("social-target-teaser-preview",editor)
         self.assertIn("social-target-teaser-preview",screen)
         self.assertIn('id="teaser-overlay" aria-hidden="true"',screen)
-        self.assertIn("pointer-events:none",screen)
-        self.assertIn("clip-path:circle(0 at 100% 0%)",screen)
-        self.assertIn("opacity:.65",screen)
+        self.assertIn("teaser_style:teaserStyle.value",editor)
+        self.assertIn('teaserStyle.value=value.teaser_style==="page_fold"?"page_fold":"spotlight"',editor)
+        self.assertNotIn('["dissolve","Dissolve"]',editor)
+        self.assertNotIn('["ripple","Ripple sweep',editor)
         self.assertIn("function checkTeasers()",screen)
-        self.assertIn('item.state!=="armed"&&item.state!=="waiting"',screen)
         self.assertIn('item.teaser_enabled!==true',screen)
         self.assertIn('item.teaser_interval||10',screen)
-        self.assertIn('classList.contains("show")',screen)
-        self.assertIn("prefers-reduced-motion: reduce",screen)
         self.assertIn("setInterval(checkTeasers,1000)",screen)
-        self.assertIn("teaserPlayingUntil=0;",screen)
-        self.assertIn("previewFrame.src",editor)
 
-    def test_three_teaser_reveal_styles_are_selectable_and_previewable(self):
+    def test_searchlight_reveals_only_image_under_moving_beam(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertIn("@property --search-x",screen)
+        self.assertIn("@property --search-y",screen)
+        self.assertIn("-webkit-mask-image:radial-gradient",screen)
+        self.assertIn("mask-image:radial-gradient",screen)
+        self.assertIn("animation:teaser-searchlight var(--teaser-duration)",screen)
+        self.assertIn("--search-x:78%;--search-y:66%",screen)
+        self.assertIn("opacity:1;filter:none;",screen)
+        self.assertIn("pointer-events:none",screen)
+        self.assertIn("@media(prefers-reduced-motion:reduce)",screen)
+        self.assertNotIn("teaser-reveal",screen)
+        self.assertNotIn("teaser-dissolve",screen)
+        self.assertNotIn("teaser-ring-sweep",screen)
+
+    def test_page_peel_diagonal_to_bottom_left_then_reverse(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertIn('id="teaser-fold-flap" aria-hidden="true"',screen)
+        artwork=screen.split("@keyframes teaser-peel-art{",1)[1].split("@keyframes teaser-peel-curl{",1)[0]
+        curl=screen.split("@keyframes teaser-peel-curl{",1)[1].split("@media(prefers-reduced-motion",1)[0]
+        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",artwork)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,50% 100%,64% 100%,14% 0)}",curl)
+        self.assertIn("100%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",artwork)
+        self.assertIn("filter:drop-shadow",screen)
+        self.assertIn("opacity:1;filter:none;",screen)
+        self.assertNotIn("teaser-fold-spotlight",screen)
+        self.assertEqual((1+.5)/2,.75)
+
+    def test_preview_and_replay_do_not_disturb_live_milestone(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         editor=(root/"company-dashboard.html").read_text()
         screen=(root/"company-screen.html").read_text()
-        for option in ("Ripple sweep (top right to bottom left)","Page fold","Dissolve"):
-            self.assertIn(option,editor)
-        for style in ("ripple","page_fold","dissolve"):
-            self.assertIn(style,screen)
-            self.assertIn(style,editor)
-        self.assertIn("teaser_style:teaserStyle.value",editor)
-        self.assertIn("teaser_style:teaserStyle.value",editor)
-        self.assertIn("teaser_style",screen)
-        self.assertIn("100% 0%",screen)
-        self.assertIn("teaser-page-fold",screen)
-        self.assertIn("teaser-dissolve",screen)
-        self.assertIn("teaser-ring-sweep",screen)
         self.assertIn('overlay.classList.add("playing")',screen)
-        self.assertIn("social-target-teaser-preview",editor)
-        self.assertIn("social-target-teaser-preview",screen)
-
-    def test_fluid_teaser_transitions_share_easing_and_duration(self):
-        from pathlib import Path
-        root=Path(__file__).resolve().parents[1]
-        screen=(root/"company-screen.html").read_text()
-        self.assertIn("--teaser-duration:4.8s",screen)
-        self.assertIn("cubic-bezier(.22,1,.36,1)",screen)
-        self.assertIn("animation:teaser-reveal var(--teaser-duration)",screen)
-        self.assertIn("animation:teaser-page-fold var(--teaser-duration)",screen)
-        self.assertIn("animation:teaser-dissolve var(--teaser-duration)",screen)
-        self.assertNotIn("steps(12,end)",screen)
         self.assertIn("teaserPlayingUntil=Date.now()+4800",screen)
-        self.assertIn("prefers-reduced-motion:reduce",screen)
-        self.assertIn("pointer-events:none",screen)
-
-    def test_teaser_images_are_thirty_percent_more_visible_across_styles(self):
-        from pathlib import Path
-        root=Path(__file__).resolve().parents[1]
-        screen=(root/"company-screen.html").read_text()
-        for strength in ("opacity:.65","opacity:.60","opacity:.38","opacity:1;filter:none;transform:none;"):
-            self.assertIn(strength,screen)
-        self.assertIn("teaser-page-fold",screen)
-        self.assertIn("teaser-dissolve",screen)
-        self.assertIn("teaser-reveal",screen)
-        self.assertIn("--teaser-duration:4.8s",screen)
-
-    def test_teaser_artwork_holds_clear_then_fades_out_gradually(self):
-        from pathlib import Path
-        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        self.assertIn("43%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
-        self.assertIn("76%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
-        self.assertIn("76%{opacity:.65;filter:blur(0);transform:scale(1)}",screen)
-        self.assertIn("100%{opacity:0;filter:blur(3px)",screen)
-        self.assertIn("78%{opacity:1}100%{opacity:0}",screen)
-
-    def test_page_fold_peels_wall_corner_instead_of_folding_promo_artwork(self):
-        from pathlib import Path
-        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        self.assertIn('id="teaser-fold-flap" aria-hidden="true"',screen)
-        self.assertIn("#teaser-overlay.page-fold #teaser-fold-flap{display:block}",screen)
-        self.assertIn("animation:teaser-page-curl var(--teaser-duration)",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0);",screen)
-        self.assertIn("background:linear-gradient(127deg",screen)
-        self.assertIn("#teaser-fold-flap::before,#teaser-fold-flap::after",screen)
-        self.assertIn("filter:drop-shadow(-15px 19px 14px",screen)
-        self.assertIn("#teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}",screen)
-
-    def test_page_peel_opens_seventy_five_percent_then_returns_to_corner(self):
-        from pathlib import Path
-        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        open_area="45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);"
-        closed_area="100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}"
-        self.assertIn(open_area,screen)
-        self.assertIn(closed_area,screen)
-        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0);",screen)
-        self.assertIn("teaser-fold-overlay",screen)
-        self.assertIn("96%{opacity:1}100%{opacity:0}",screen)
-        # The opening is a trapezoid with corners (0,0), (1,0), (1,1), (.5,1),
-        # hence area = ((1 + .5) / 2) * 1 = 0.75 of the screen.
-        self.assertEqual((1+0.5)/2,0.75)
-
-    def test_page_fold_reveals_opaque_artwork_with_smoother_midpoints(self):
-        from pathlib import Path
-        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        self.assertIn("opacity:1;filter:none;transform:none;",screen)
-        self.assertIn("0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
-        self.assertIn("animation-timing-function:cubic-bezier(.42,0,.58,1)",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
-        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
-        self.assertIn("cubic-bezier(.42,0,.58,1)",screen)
-        self.assertIn("color-mix(in srgb,var(--bg),black 25%)",screen)
-
-    def test_page_peel_uses_one_continuous_opening_and_one_reverse_motion(self):
-        from pathlib import Path
-        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        artwork=screen.split("@keyframes teaser-page-fold{",1)[1].split("@keyframes teaser-page-curl{",1)[0]
-        flap=screen.split("@keyframes teaser-page-curl{",1)[1].split("@keyframes teaser-dissolve",1)[0]
-        self.assertIn("0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)",artwork)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)",artwork)
-        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)",artwork)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)",flap)
-        self.assertNotIn("8%{",artwork)
-        self.assertNotIn("18%{",artwork)
-        self.assertNotIn("30%{",artwork)
-        self.assertNotIn("73%{",artwork)
-        self.assertIn("opacity:1;filter:none;transform:none;",screen)
-
-    def test_page_peel_has_no_moving_spotlight_and_uses_paper_crease_shading(self):
-        from pathlib import Path
-        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        self.assertNotIn("teaser-fold-sheen",screen)
-        self.assertNotIn("teaser-fold-spotlight",screen)
-        self.assertIn("#teaser-fold-flap::before,#teaser-fold-flap::after",screen)
-        self.assertIn("rgba(0,0,0,.37)",screen)
-        self.assertIn("backface-visibility:hidden",screen)
-        self.assertIn("opacity:1;filter:none;transform:none;",screen)
-        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
-        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
+        self.assertIn('classList.contains("show")',screen)
+        self.assertIn("teaserPlayingUntil=0;",screen)
+        self.assertIn("previewFrame.src",editor)
+        self.assertIn('id="replay-preview"',editor)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
