@@ -47,101 +47,80 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 #status{position:fixed;bottom:1vw;right:1vw;color:#fff9;font-size:12px}
 /* Teasers reveal artwork subtly over the live social wall, never replacing it.
    Animate mostly GPU-friendly transform/opacity; use the mask only for ripple. */
-#teaser-overlay{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;
- --teaser-duration:4.8s;--teaser-ease:cubic-bezier(.22,1,.36,1)}
-#teaser-overlay.playing{visibility:visible;animation:teaser-fade var(--teaser-duration) ease-in-out both}
-/* The page-fold overlay stays visible until the paper has folded back. */
-#teaser-overlay.playing.page-fold{animation:teaser-fold-overlay var(--teaser-duration) linear both}
+/* Two clean image teasers: a searchlight mask and a diagonal page peel.
+   They never intercept touch/input and never alter the underlying social wall. */
+@property --search-x { syntax:"<percentage>"; inherits:false; initial-value:18%; }
+@property --search-y { syntax:"<percentage>"; inherits:false; initial-value:36%; }
+#teaser-overlay{position:fixed;inset:0;z-index:5;pointer-events:none;
+ overflow:hidden;opacity:0;visibility:hidden;--teaser-duration:4.8s;
+ --teaser-ease:cubic-bezier(.42,0,.58,1)}
+#teaser-overlay.playing{visibility:visible;animation:teaser-overlay-hold var(--teaser-duration) linear both}
 #teaser-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
- opacity:.65;will-change:transform,opacity,clip-path;backface-visibility:hidden}
-#teaser-overlay.playing.ripple #teaser-art{
- animation:teaser-reveal var(--teaser-duration) var(--teaser-ease) both}
+ opacity:1;filter:none;will-change:clip-path,mask-image;backface-visibility:hidden}
+/* Searchlight: the promotional IMAGE is the light. Outside the soft beam the
+   actual social wall remains unchanged; the centre is fully opaque. */
+#teaser-overlay.spotlight #teaser-art,
+#teaser-overlay.spotlight #teaser-emoji{
+ --search-x:18%;--search-y:36%;
+ -webkit-mask-image:radial-gradient(ellipse 23vmin 23vmin at var(--search-x) var(--search-y),
+ #000 0%,#000 52%,rgba(0,0,0,.82) 67%,transparent 100%);
+ mask-image:radial-gradient(ellipse 23vmin 23vmin at var(--search-x) var(--search-y),
+ #000 0%,#000 52%,rgba(0,0,0,.82) 67%,transparent 100%)}
+#teaser-overlay.playing.spotlight #teaser-art,
+#teaser-overlay.playing.spotlight #teaser-emoji{
+ animation:teaser-searchlight var(--teaser-duration) ease-in-out both}
+#teaser-overlay.spotlight::after{content:"";position:absolute;inset:0;
+ pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse 24vmin 24vmin at var(--search-x) var(--search-y),
+ transparent 53%,rgba(255,255,255,.24) 70%,transparent 94%);
+ --search-x:18%;--search-y:36%}
+#teaser-overlay.playing.spotlight::after{
+ animation:teaser-searchlight var(--teaser-duration) ease-in-out both}
+/* Page peel: one diagonal opening followed by its exact reverse.
+   75% of the artwork is visible at its widest, with no translucent image. */
+#teaser-overlay.page-fold #teaser-art{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
 #teaser-overlay.playing.page-fold #teaser-art{
- opacity:1;filter:none;transform:none;
- animation:teaser-page-fold var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
-#teaser-overlay.playing.dissolve #teaser-art{
- animation:teaser-dissolve var(--teaser-duration) ease-in-out both}
-#teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}
-/* The page itself visibly curls down from the top-right, while the
-   promotional image is exposed ONLY beneath the peeled-away corner. */
-#teaser-fold-flap{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;
- background:linear-gradient(127deg,
-  color-mix(in srgb,var(--bg),black 25%) 0%,
-  var(--bg) 21%,
-  color-mix(in srgb,var(--bg),white 12%) 44%,
-  #98b2d5 61%,#eff4ff 73%,#fff 82%,#b8c7dd 92%,#546a91 100%);
- filter:drop-shadow(-15px 19px 14px rgba(0,0,0,.62));
- transform-origin:100% 0%;will-change:clip-path,opacity,filter;backface-visibility:hidden}
+ animation:teaser-peel-art var(--teaser-duration) var(--teaser-ease) both}
+#teaser-fold-flap{display:none;position:absolute;inset:0;z-index:2;
+ pointer-events:none;backface-visibility:hidden;
+ transform-origin:100% 0%;
+ background:linear-gradient(125deg,
+ color-mix(in srgb,var(--bg),black 30%) 0%,
+ var(--bg) 21%,
+ color-mix(in srgb,var(--bg),white 12%) 43%,
+ #aec0dd 60%,#f4f7fd 75%,#fff 84%,#8ba0c4 100%);
+ filter:drop-shadow(-14px 18px 15px rgba(0,0,0,.56));
+ will-change:clip-path}
 #teaser-overlay.page-fold #teaser-fold-flap{display:block}
 #teaser-overlay.playing.page-fold #teaser-fold-flap{
- animation:teaser-page-curl var(--teaser-duration) cubic-bezier(.42,0,.58,1) both}
-/* Stationary gradients inside the moving paper create a curved underside and
-   a shaded crease, without any sweeping spotlight on the revealed image. */
-#teaser-fold-flap::before,#teaser-fold-flap::after{
- content:"";position:absolute;inset:0;pointer-events:none}
-#teaser-fold-flap::before{
- background:linear-gradient(140deg,transparent 35%,rgba(255,255,255,.19) 53%,
- rgba(255,255,255,.52) 70%,rgba(3,13,40,.20) 91%);
- mix-blend-mode:screen}
-#teaser-fold-flap::after{
- background:linear-gradient(117deg,rgba(0,0,0,.18),transparent 36%,
- rgba(0,0,0,.08) 59%,transparent 73%,rgba(0,0,0,.37));
- opacity:.8}
-#teaser-ring{position:absolute;left:100%;top:0%;width:min(80vmin,850px);aspect-ratio:1;
- border:clamp(3px,.45vw,9px) solid var(--accent);border-radius:50%;
- box-shadow:0 0 26px var(--accent),inset 0 0 24px var(--accent);
- transform:translate(-50%,-50%) scale(.05);opacity:0;will-change:transform,opacity}
-#teaser-overlay.playing.ripple #teaser-ring{
- animation:teaser-ring-sweep var(--teaser-duration) var(--teaser-ease) both}
-#teaser-emoji{position:absolute;inset:0;display:grid;place-items:center;font-size:min(20vw,30vh);
- opacity:0;filter:drop-shadow(0 0 35px var(--accent))}
-#teaser-overlay.playing #teaser-emoji:not([hidden]){
- animation:teaser-emoji var(--teaser-duration) ease-in-out both}
-@keyframes teaser-fade{
- 0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
-@keyframes teaser-reveal{
- 0%{clip-path:circle(0 at 100% 0%);opacity:0;transform:scale(1.025)}
- 18%{opacity:.60}
- 43%{clip-path:circle(155% at 100% 0%);opacity:.65;transform:scale(1.01)}
- 76%{clip-path:circle(155% at 100% 0%);opacity:.65;transform:scale(1)}
- 100%{clip-path:circle(155% at 100% 0%);opacity:0;transform:scale(1)}}
-@keyframes teaser-ring-sweep{
- 0%{opacity:0;left:100%;top:0%;transform:translate(-50%,-50%) scale(.08)}
- 12%{opacity:.75}
- 43%{opacity:.35;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}
- 60%,100%{opacity:0;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}}
-/* At maximum peel the trapezoid covers exactly 75% of the screen:
-   (0,0) → (100,0) → (100,100) → (50,100).
-   Both artwork and flap return to their original closed geometry. */
-@keyframes teaser-fold-overlay{
- 0%{opacity:1}96%{opacity:1}100%{opacity:0}}
-/* 75% maximum reveal, with matched polygon vertices for smooth interpolation.
-   The artwork is always fully opaque wherever the corner exposes it. */
-/* Single continuous peel, then a gentle reverse fold. Each half moves
-   between two matching four-point shapes, without stepped intermediate poses.
-   The open trapezoid exposes 75% of the opaque artwork beneath the wall. */
-@keyframes teaser-page-fold{
- 0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0);
-     animation-timing-function:cubic-bezier(.42,0,.58,1)}
- 45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);
-     animation-timing-function:cubic-bezier(.42,0,.58,1)}
- 100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
-@keyframes teaser-page-curl{
- 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0);
-     animation-timing-function:cubic-bezier(.42,0,.58,1)}
- 45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0);
-     animation-timing-function:cubic-bezier(.42,0,.58,1)}
- 100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
-
-@keyframes teaser-dissolve{
- 0%{opacity:0;filter:blur(15px);transform:scale(1.03)}
- 18%{opacity:.38;filter:blur(5px)}
- 36%{opacity:.65;filter:blur(0);transform:scale(1)}
- 76%{opacity:.65;filter:blur(0);transform:scale(1)}
- 100%{opacity:0;filter:blur(3px);transform:scale(1)}}
-@keyframes teaser-emoji{
- 0%,100%{opacity:0;transform:scale(.94)}
- 35%,76%{opacity:.65;transform:scale(1.015)}}
+ animation:teaser-peel-curl var(--teaser-duration) var(--teaser-ease) both}
+#teaser-fold-flap::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(118deg,rgba(0,0,0,.28),transparent 31%,
+ rgba(255,255,255,.35) 69%,rgba(0,0,0,.28));pointer-events:none}
+#teaser-emoji{position:absolute;inset:0;display:grid;place-items:center;
+ font-size:min(20vw,30vh);opacity:1}
+#teaser-overlay.page-fold #teaser-emoji{
+ clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
+#teaser-overlay.playing.page-fold #teaser-emoji{
+ animation:teaser-peel-art var(--teaser-duration) var(--teaser-ease) both}
+@keyframes teaser-overlay-hold{
+ 0%{opacity:0}8%{opacity:1}93%{opacity:1}100%{opacity:0}}
+@keyframes teaser-searchlight{
+ 0%{--search-x:18%;--search-y:36%;opacity:0}
+ 12%{--search-x:28%;--search-y:31%;opacity:1}
+ 32%{--search-x:67%;--search-y:24%;opacity:1}
+ 56%{--search-x:78%;--search-y:66%;opacity:1}
+ 78%{--search-x:37%;--search-y:72%;opacity:1}
+ 93%{--search-x:60%;--search-y:42%;opacity:1}
+ 100%{--search-x:65%;--search-y:38%;opacity:0}}
+@keyframes teaser-peel-art{
+ 0%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
+ 44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}
+ 100%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
+@keyframes teaser-peel-curl{
+ 0%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
+ 44%,61%{clip-path:polygon(0 0,50% 100%,64% 100%,14% 0)}
+ 100%{clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 @media(prefers-reduced-motion:reduce){#teaser-overlay{display:none!important}}
 #milestone{position:fixed;inset:0;z-index:10;background:rgba(5,13,43,.94);display:flex;
  flex-direction:column;align-items:center;justify-content:center;gap:3vh;
@@ -318,14 +297,14 @@ function updateSocialQr(){
 function playTeaser(item){
  if(!item||$("milestone").classList.contains("show")||Date.now()<teaserPlayingUntil)return;
  const overlay=$("teaser-overlay"),art=$("teaser-art"),emoji=$("teaser-emoji");
- const style=["ripple","page_fold","dissolve"].includes(item.teaser_style)?item.teaser_style:"ripple";
+ const style=item.teaser_style==="page_fold"?"page-fold":"spotlight";
  const src=imageSource(item.celebration_image||"");
  art.hidden=!src;
  if(src)art.src=src;else art.removeAttribute("src");
  emoji.hidden=!!src;
  emoji.textContent=({confetti:"🎉",fireworks:"🎆",football:"⚽",celebrate:"✨",image_only:"✨"})[item.animation]||"✨";
  overlay.className="";
- overlay.classList.add(style==="page_fold"?"page-fold":style);
+ overlay.classList.add(style);
  void overlay.offsetWidth;
  overlay.classList.add("playing");
  teaserPlayingUntil=Date.now()+4800;
@@ -506,7 +485,7 @@ if(previewMode){
       typeof item.message!=="string"||item.message.length>240||
       !["celebrate","confetti","football","fireworks","image_only"].includes(item.animation)||
       (item.animation==="image_only"&&!item.celebration_image)||
-      (item.teaser_style!==undefined&&!["ripple","page_fold","dissolve"].includes(item.teaser_style))||
+      (item.teaser_style!==undefined&&!["spotlight","page_fold","ripple","dissolve"].includes(item.teaser_style))||
       (item.celebration_image&& !/^media:[a-f0-9]{32}$/.test(item.celebration_image))||
       (item.timer_enabled!==undefined&&typeof item.timer_enabled!=="boolean")||
       (item.timer_message!==undefined&&(typeof item.timer_message!=="string"||
