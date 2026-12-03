@@ -37,7 +37,7 @@ def _one(settings):
     if not isinstance(settings,dict) or set(settings)-{
         "enabled","goal","message","animation","countdown_enabled",
         "countdown_message","celebration_image","display_duration",
-        "timer_enabled","timer_message","teaser_enabled","teaser_interval"}:
+        "timer_enabled","timer_message","teaser_enabled","teaser_interval","teaser_style"}:
         raise ValueError("Invalid milestone settings")
     enabled=settings.get("enabled",False)
     goal=settings.get("goal",0)
@@ -51,6 +51,7 @@ def _one(settings):
     timer_message=settings.get("timer_message","Offer ends in {time}")
     teaser_enabled=settings.get("teaser_enabled",False)
     teaser_interval=settings.get("teaser_interval",10)
+    teaser_style=settings.get("teaser_style","ripple")
     if type(enabled) is not bool or type(goal) is not int or goal<0 or goal>2_000_000_000:
         raise ValueError("Invalid milestone target")
     if enabled and goal<1:
@@ -65,6 +66,8 @@ def _one(settings):
         raise ValueError("Celebration image must be a company-uploaded image")
     if enabled and animation=="image_only" and not celebration_image:
         raise ValueError("Image only celebrations require an uploaded 16:9 image")
+    if teaser_style not in ("ripple","page_fold","dissolve"):
+        raise ValueError("Unsupported target teaser reveal style")
     if type(teaser_enabled) is not bool:
         raise ValueError("Invalid target teaser setting")
     if type(teaser_interval) is not int or not 5<=teaser_interval<=120:
@@ -85,7 +88,8 @@ def _one(settings):
             "countdown_enabled":countdown_enabled,"countdown_message":countdown_message.strip(),
             "celebration_image":celebration_image,"display_duration":display_duration,
             "timer_enabled":timer_enabled,"timer_message":timer_message.strip(),
-            "teaser_enabled":teaser_enabled,"teaser_interval":teaser_interval}
+            "teaser_enabled":teaser_enabled,"teaser_interval":teaser_interval,
+            "teaser_style":teaser_style}
 
 
 def validate(data):
@@ -263,5 +267,6 @@ def events(db_path,org,config):
                         "timer_message":item["timer_message"],
                         "teaser_enabled":item["teaser_enabled"],
                         "teaser_interval":item["teaser_interval"],
+                        "teaser_style":item["teaser_style"],
                         "active_index":index,"total_targets":len(steps)}
     return result
