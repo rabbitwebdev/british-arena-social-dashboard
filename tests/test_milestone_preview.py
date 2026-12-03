@@ -202,7 +202,7 @@ class MilestonePreviewTests(unittest.TestCase):
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
         self.assertIn("43%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
         self.assertIn("76%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
-        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
         self.assertIn("76%{opacity:.65;filter:blur(0);transform:scale(1)}",screen)
         self.assertIn("100%{opacity:0;filter:blur(3px)",screen)
         self.assertIn("78%{opacity:1}100%{opacity:0}",screen)
@@ -213,8 +213,8 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn('id="teaser-fold-flap" aria-hidden="true"',screen)
         self.assertIn("#teaser-overlay.page-fold #teaser-fold-flap{display:block}",screen)
         self.assertIn("animation:teaser-page-curl var(--teaser-duration)",screen)
-        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
-        self.assertIn("44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0);",screen)
         self.assertIn("background:linear-gradient(127deg",screen)
         self.assertIn("#teaser-fold-flap::before,#teaser-fold-flap::after",screen)
         self.assertIn("filter:drop-shadow(-15px 19px 14px",screen)
@@ -223,12 +223,12 @@ class MilestonePreviewTests(unittest.TestCase):
     def test_page_peel_opens_seventy_five_percent_then_returns_to_corner(self):
         from pathlib import Path
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        open_area="44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}"
+        open_area="45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);"
         closed_area="100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}"
         self.assertIn(open_area,screen)
         self.assertIn(closed_area,screen)
-        self.assertIn("85%{clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}",screen)
-        self.assertIn("44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
+        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0);",screen)
         self.assertIn("teaser-fold-overlay",screen)
         self.assertIn("96%{opacity:1}100%{opacity:0}",screen)
         # The opening is a trapezoid with corners (0,0), (1,0), (1,1), (.5,1),
@@ -240,12 +240,27 @@ class MilestonePreviewTests(unittest.TestCase):
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
         self.assertIn("opacity:1;filter:none;transform:none;",screen)
         self.assertIn("0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
-        self.assertIn("8%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}",screen)
-        self.assertIn("30%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
-        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
-        self.assertIn("73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
+        self.assertIn("animation-timing-function:cubic-bezier(.42,0,.58,1)",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
+        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
         self.assertIn("cubic-bezier(.42,0,.58,1)",screen)
         self.assertIn("color-mix(in srgb,var(--bg),black 25%)",screen)
+
+    def test_page_peel_uses_one_continuous_opening_and_one_reverse_motion(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        artwork=screen.split("@keyframes teaser-page-fold{",1)[1].split("@keyframes teaser-page-curl{",1)[0]
+        flap=screen.split("@keyframes teaser-page-curl{",1)[1].split("@keyframes teaser-dissolve",1)[0]
+        self.assertIn("0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)",artwork)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)",artwork)
+        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)",artwork)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)",flap)
+        self.assertNotIn("8%{",artwork)
+        self.assertNotIn("18%{",artwork)
+        self.assertNotIn("30%{",artwork)
+        self.assertNotIn("73%{",artwork)
+        self.assertIn("opacity:1;filter:none;transform:none;",screen)
 
     def test_page_peel_has_no_moving_spotlight_and_uses_paper_crease_shading(self):
         from pathlib import Path
@@ -256,8 +271,8 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("rgba(0,0,0,.37)",screen)
         self.assertIn("backface-visibility:hidden",screen)
         self.assertIn("opacity:1;filter:none;transform:none;",screen)
-        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
-        self.assertIn("73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
+        self.assertIn("45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);",screen)
+        self.assertIn("100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
