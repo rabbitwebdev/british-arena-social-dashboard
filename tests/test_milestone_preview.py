@@ -127,6 +127,30 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("clearInterval(celebrationTicker)",screen)
         self.assertIn("stopCelebrationTimer();",screen)
 
+    def test_transparent_teaser_ripple_is_previewable_and_never_blocks_social_wall(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        editor=(root/"company-dashboard.html").read_text()
+        screen=(root/"company-screen.html").read_text()
+        self.assertIn("Show transparent target teaser ripple",editor)
+        self.assertIn("Teaser ripple frequency (seconds, 5–120)",editor)
+        self.assertIn("Preview teaser ripple",editor)
+        self.assertIn("social-target-teaser-preview",editor)
+        self.assertIn("social-target-teaser-preview",screen)
+        self.assertIn('id="teaser-overlay" aria-hidden="true"',screen)
+        self.assertIn("pointer-events:none",screen)
+        self.assertIn("clip-path:circle(0 at 50% 50%)",screen)
+        self.assertIn("opacity:.28",screen)
+        self.assertIn("function checkTeasers()",screen)
+        self.assertIn('item.state!=="armed"&&item.state!=="waiting"',screen)
+        self.assertIn('item.teaser_enabled!==true',screen)
+        self.assertIn('item.teaser_interval||10',screen)
+        self.assertIn('classList.contains("show")',screen)
+        self.assertIn("prefers-reduced-motion: reduce",screen)
+        self.assertIn("setInterval(checkTeasers,1000)",screen)
+        self.assertIn("teaserPlayingUntil=0;",screen)
+        self.assertIn("previewFrame.src",editor)
+
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
