@@ -139,7 +139,7 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("social-target-teaser-preview",screen)
         self.assertIn('id="teaser-overlay" aria-hidden="true"',screen)
         self.assertIn("pointer-events:none",screen)
-        self.assertIn("clip-path:circle(0 at 50% 50%)",screen)
+        self.assertIn("clip-path:circle(0 at 100% 0%)",screen)
         self.assertIn("opacity:.28",screen)
         self.assertIn("function checkTeasers()",screen)
         self.assertIn('item.state!=="armed"&&item.state!=="waiting"',screen)
@@ -171,6 +171,20 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn('overlay.classList.add("playing")',screen)
         self.assertIn("social-target-teaser-preview",editor)
         self.assertIn("social-target-teaser-preview",screen)
+
+    def test_fluid_teaser_transitions_share_easing_and_duration(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        screen=(root/"company-screen.html").read_text()
+        self.assertIn("--teaser-duration:3.2s",screen)
+        self.assertIn("cubic-bezier(.22,1,.36,1)",screen)
+        self.assertIn("animation:teaser-reveal var(--teaser-duration)",screen)
+        self.assertIn("animation:teaser-page-fold var(--teaser-duration)",screen)
+        self.assertIn("animation:teaser-dissolve var(--teaser-duration)",screen)
+        self.assertNotIn("steps(12,end)",screen)
+        self.assertIn("teaserPlayingUntil=Date.now()+3200",screen)
+        self.assertIn("prefers-reduced-motion:reduce",screen)
+        self.assertIn("pointer-events:none",screen)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
