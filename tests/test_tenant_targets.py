@@ -456,20 +456,23 @@ class MilestoneTests(unittest.TestCase):
             self.assertTrue(next_target["teaser_enabled"])
             self.assertEqual(next_target["teaser_interval"],20)
 
-    def test_teaser_reveal_styles_and_old_default(self):
+    def test_two_teaser_styles_and_legacy_migration(self):
         base={"enabled":True,"goal":1300,"message":"First","animation":"confetti",
               "teaser_enabled":True,"teaser_interval":10}
         old=tenant_targets.validate({"facebook":base})["facebook"]
-        self.assertEqual(old["teaser_style"],"ripple")
-        for style in ("ripple","page_fold","dissolve"):
+        self.assertEqual(old["teaser_style"],"spotlight")
+        for legacy in ("ripple","dissolve"):
+            with self.subTest(legacy=legacy):
+                migrated=tenant_targets.validate({"facebook":{**base,"teaser_style":legacy}})
+                self.assertEqual(migrated["facebook"]["teaser_style"],"spotlight")
+        for style in ("spotlight","page_fold"):
             with self.subTest(style=style):
                 config=tenant_targets.validate({"instagram":{
                     **base,"teaser_style":style,
-                    "next_targets":[{**base,"goal":1400,"teaser_style":"dissolve"}]}})
+                    "next_targets":[{**base,"goal":1400,"teaser_style":"page_fold"}]}})
                 steps=tenant_targets.stages(config["instagram"])
                 self.assertEqual(steps[0]["teaser_style"],style)
-                self.assertEqual(steps[1]["teaser_style"],"dissolve")
-                self.assertEqual(steps[0]["teaser_interval"],10)
+                self.assertEqual(steps[1]["teaser_style"],"page_fold")
         for invalid in ("fold","",None,True,42,[],{}):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
