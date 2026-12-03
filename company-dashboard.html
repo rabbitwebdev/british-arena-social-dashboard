@@ -393,7 +393,8 @@ function openMilestonePreview(channel,label,target,type="social-milestone-previe
     label+(type==="social-countdown-preview"?" · countdown preview":
       type==="social-target-teaser-preview"?" · teaser ripple preview":" · target celebration");
  document.getElementById("replay-preview").textContent=
-    type==="social-countdown-preview"?"Replay countdown":"Replay celebration";
+    type==="social-countdown-preview"?"Replay countdown":
+    type==="social-target-teaser-preview"?"Replay teaser ripple":"Replay celebration";
  previewReady=false;
  modal.showModal();
  // Never use live TV links or trigger the real threshold detection.
