@@ -139,7 +139,7 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("social-target-teaser-preview",screen)
         self.assertIn('id="teaser-overlay" aria-hidden="true"',screen)
         self.assertIn("teaser_style:teaserStyle.value",editor)
-        self.assertIn('teaserStyle.value=value.teaser_style==="page_fold"?"page_fold":"spotlight"',editor)
+        self.assertIn('teaserStyle.value=["page_fold","vertical_blinds","swing_doors"].includes(value.teaser_style)?value.teaser_style:"spotlight"',editor)
         self.assertNotIn('["dissolve","Dissolve"]',editor)
         self.assertNotIn('["ripple","Ripple sweep',editor)
         self.assertIn("function checkTeasers()",screen)
