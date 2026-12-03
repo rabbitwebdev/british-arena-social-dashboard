@@ -55,6 +55,7 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  overflow:hidden;opacity:0;visibility:hidden;--teaser-duration:4.8s;
  --teaser-ease:cubic-bezier(.42,0,.58,1)}
 #teaser-overlay.playing{visibility:visible;animation:teaser-overlay-hold var(--teaser-duration) linear both}
+#teaser-art[hidden],#teaser-emoji[hidden]{display:none!important}
 #teaser-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
  opacity:1;filter:none;will-change:clip-path,mask-image;backface-visibility:hidden}
 /* Search Spotlight: the image itself is revealed in a larger, clean beam.
