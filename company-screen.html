@@ -57,20 +57,24 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 #teaser-overlay.playing.ripple #teaser-art{
  animation:teaser-reveal var(--teaser-duration) var(--teaser-ease) both}
 #teaser-overlay.playing.page-fold #teaser-art{
- transform-origin:100% 0%;animation:teaser-page-fold var(--teaser-duration) var(--teaser-ease) both}
+ opacity:1;filter:none;transform:none;
+ animation:teaser-page-fold var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
 #teaser-overlay.playing.dissolve #teaser-art{
  animation:teaser-dissolve var(--teaser-duration) ease-in-out both}
 #teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}
 /* The page itself visibly curls down from the top-right, while the
    promotional image is exposed ONLY beneath the peeled-away corner. */
 #teaser-fold-flap{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;
- background:linear-gradient(145deg,var(--bg) 25%,color-mix(in srgb,var(--bg),white 36%) 64%,
- rgba(226,235,255,.98) 88%);
- filter:drop-shadow(-12px 16px 12px rgba(0,0,0,.6));
- transform-origin:100% 0%;will-change:clip-path,opacity}
+ background:linear-gradient(127deg,
+  color-mix(in srgb,var(--bg),black 18%) 0%,
+  var(--bg) 28%,
+  color-mix(in srgb,var(--bg),white 24%) 54%,
+  #dce7fa 72%,#fff 84%,#9eafce 100%);
+ filter:drop-shadow(-11px 15px 11px rgba(0,0,0,.48));
+ transform-origin:100% 0%;will-change:clip-path,opacity,filter}
 #teaser-overlay.page-fold #teaser-fold-flap{display:block}
 #teaser-overlay.playing.page-fold #teaser-fold-flap{
- animation:teaser-page-curl var(--teaser-duration) var(--teaser-ease) both}
+ animation:teaser-page-curl var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
 #teaser-overlay.page-fold::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
  background:linear-gradient(138deg,transparent 45%,rgba(255,255,255,.26) 50%,transparent 57%);
  opacity:0;transform:translate(28%,-18%);will-change:transform,opacity}
@@ -103,18 +107,28 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
    (0,0) → (100,0) → (100,100) → (50,100).
    Both artwork and flap return to their original closed geometry. */
 @keyframes teaser-fold-overlay{
- 0%{opacity:0}6%{opacity:1}94%{opacity:1}100%{opacity:0}}
+ 0%{opacity:1}96%{opacity:1}100%{opacity:0}}
+/* 75% maximum reveal, with matched polygon vertices for smooth interpolation.
+   The artwork is always fully opaque wherever the corner exposes it. */
 @keyframes teaser-page-fold{
- 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
- 12%{opacity:.65;clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
- 42%,62%{opacity:.65;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}
- 84%{opacity:.65;clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
- 100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
+ 0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
+ 8%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}
+ 18%{clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
+ 30%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}
+ 44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}
+ 73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}
+ 85%{clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
+ 94%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}
+ 100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 @keyframes teaser-page-curl{
  0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
- 12%{opacity:.98;clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
- 42%,62%{opacity:.98;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}
- 84%{opacity:.98;clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
+ 8%{opacity:1;clip-path:polygon(94% 0,98% 9%,100% 9%,97% 0)}
+ 18%{clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
+ 30%{clip-path:polygon(36% 0,68% 74%,83% 74%,52% 0)}
+ 44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}
+ 73%{clip-path:polygon(36% 0,68% 74%,83% 74%,52% 0)}
+ 85%{clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
+ 94%{clip-path:polygon(94% 0,98% 9%,100% 9%,97% 0)}
  100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 @keyframes teaser-fold-sheen{
  0%{opacity:0;transform:translate(28%,-18%)}
