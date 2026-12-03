@@ -69,7 +69,7 @@ def _one(settings):
         raise ValueError("Celebration image must be a company-uploaded image")
     if enabled and animation=="image_only" and not celebration_image:
         raise ValueError("Image only celebrations require an uploaded 16:9 image")
-    if teaser_style not in ("spotlight","page_fold"):
+    if teaser_style not in ("spotlight","page_fold","vertical_blinds","swing_doors"):
         raise ValueError("Unsupported target teaser reveal style")
     if type(teaser_enabled) is not bool:
         raise ValueError("Invalid target teaser setting")
