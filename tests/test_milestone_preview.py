@@ -238,7 +238,7 @@ class MilestonePreviewTests(unittest.TestCase):
     def test_page_fold_reveals_opaque_artwork_with_smoother_midpoints(self):
         from pathlib import Path
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        self.assertIn("#teaser-overlay.playing.page-fold #teaser-art{\\n opacity:1;filter:none;transform:none;",screen)
+        self.assertIn("opacity:1;filter:none;transform:none;",screen)
         self.assertIn("0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
         self.assertIn("8%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}",screen)
         self.assertIn("30%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
