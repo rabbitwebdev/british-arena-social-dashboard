@@ -203,14 +203,15 @@ function renderTargets(){
   const teaserStyleLabel=document.createElement("label");
   teaserStyleLabel.textContent="Teaser reveal style";
   const teaserStyle=document.createElement("select");
-  for(const [id,text] of [["spotlight","Search spotlight"],["page_fold","Page peel (top right to bottom left)"]]){
+  for(const [id,text] of [["spotlight","Search spotlight"],["page_fold","Page peel (top right to bottom left)"],
+                          ["vertical_blinds","Vertical blinds (rotating slats)"],["swing_doors","Swinging doors (open outwards)"]]){
     const option=document.createElement("option");option.value=id;option.textContent=text;
     teaserStyle.append(option);
   }
-  teaserStyle.value=value.teaser_style==="page_fold"?"page_fold":"spotlight";
+  teaserStyle.value=["page_fold","vertical_blinds","swing_doors"].includes(value.teaser_style)?value.teaser_style:"spotlight";
   teaserStyleLabel.append(teaserStyle);
   const teaserHint=document.createElement("p");teaserHint.className="muted small";
-  teaserHint.textContent="Searchlight reveals the artwork wherever it moves, or the wall peels diagonally to show the full-colour image beneath. Both stop during celebrations.";
+  teaserHint.textContent="Choose from searchlight, diagonal page peel, rotating vertical blinds or swinging doors. The artwork stays in full colour. Teasers stop during celebrations.";
   const timerToggleLabel=document.createElement("label");
   const timerToggle=document.createElement("input");timerToggle.type="checkbox";
   timerToggle.checked=value.timer_enabled===true;
@@ -588,7 +589,7 @@ function gather(){
    if(t?.enabled&&(!Number.isInteger(t.display_duration)||t.display_duration<5||t.display_duration>3600))
      throw Error("Celebration duration must be between 5 and 3600 seconds for "+label);
    for(const step of [t,...(t?.next_targets||[])]){
-     if(step?.teaser_enabled&&!["spotlight","page_fold"].includes(step.teaser_style))
+     if(step?.teaser_enabled&&!["spotlight","page_fold","vertical_blinds","swing_doors"].includes(step.teaser_style))
        throw Error("Choose a valid teaser reveal style for "+label);
      if(step?.teaser_enabled&&(!Number.isInteger(step.teaser_interval)||
           step.teaser_interval<5||step.teaser_interval>120))
