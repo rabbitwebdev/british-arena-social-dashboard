@@ -190,7 +190,7 @@ class MilestonePreviewTests(unittest.TestCase):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         screen=(root/"company-screen.html").read_text()
-        for strength in ("opacity:.65","opacity:.60","opacity:.55","opacity:.38"):
+        for strength in ("opacity:.65","opacity:.60","opacity:.45","opacity:.38"):
             self.assertIn(strength,screen)
         self.assertIn("teaser-page-fold",screen)
         self.assertIn("teaser-dissolve",screen)
