@@ -202,7 +202,7 @@ class MilestonePreviewTests(unittest.TestCase):
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
         self.assertIn("43%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
         self.assertIn("76%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
-        self.assertIn("42%,62%{opacity:.65;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
         self.assertIn("76%{opacity:.65;filter:blur(0);transform:scale(1)}",screen)
         self.assertIn("100%{opacity:0;filter:blur(3px)",screen)
         self.assertIn("78%{opacity:1}100%{opacity:0}",screen)
@@ -213,27 +213,39 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn('id="teaser-fold-flap" aria-hidden="true"',screen)
         self.assertIn("#teaser-overlay.page-fold #teaser-fold-flap{display:block}",screen)
         self.assertIn("animation:teaser-page-curl var(--teaser-duration)",screen)
-        self.assertIn("42%,62%{opacity:.65;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
-        self.assertIn("42%,62%{opacity:.98;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
-        self.assertIn("background:linear-gradient(145deg,var(--bg)",screen)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
+        self.assertIn("background:linear-gradient(127deg",screen)
         self.assertIn("teaser-fold-sheen",screen)
-        self.assertIn("filter:drop-shadow(-12px 16px 12px",screen)
+        self.assertIn("filter:drop-shadow(-11px 15px 11px",screen)
         self.assertIn("#teaser-overlay.page-fold #teaser-ring,#teaser-overlay.dissolve #teaser-ring{display:none}",screen)
 
     def test_page_peel_opens_seventy_five_percent_then_returns_to_corner(self):
         from pathlib import Path
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
-        open_area="42%,62%{opacity:.65;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}"
-        closed_area="100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}"
+        open_area="44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}"
+        closed_area="100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}"
         self.assertIn(open_area,screen)
         self.assertIn(closed_area,screen)
-        self.assertIn("84%{opacity:.65;clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}",screen)
-        self.assertIn("42%,62%{opacity:.98;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
+        self.assertIn("85%{clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}",screen)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}",screen)
         self.assertIn("teaser-fold-overlay",screen)
-        self.assertIn("94%{opacity:1}100%{opacity:0}",screen)
+        self.assertIn("96%{opacity:1}100%{opacity:0}",screen)
         # The opening is a trapezoid with corners (0,0), (1,0), (1,1), (.5,1),
         # hence area = ((1 + .5) / 2) * 1 = 0.75 of the screen.
         self.assertEqual((1+0.5)/2,0.75)
+
+    def test_page_fold_reveals_opaque_artwork_with_smoother_midpoints(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertIn("#teaser-overlay.playing.page-fold #teaser-art{\\n opacity:1;filter:none;transform:none;",screen)
+        self.assertIn("0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}",screen)
+        self.assertIn("8%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}",screen)
+        self.assertIn("30%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
+        self.assertIn("44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}",screen)
+        self.assertIn("73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}",screen)
+        self.assertIn("cubic-bezier(.45,0,.55,1)",screen)
+        self.assertIn("color-mix(in srgb,var(--bg),black 18%)",screen)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
