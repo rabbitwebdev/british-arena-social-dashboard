@@ -221,6 +221,18 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("42%,64%{clip-path:inset(0 0 0 0)}",screen)
         self.assertIn("#teaser-art[hidden],#teaser-emoji[hidden]{display:none!important}",screen)
         self.assertIn("--teaser-duration:4.8s",screen)
+        self.assertIn('if(style==="swing-doors"){',screen)
+        self.assertIn('const door=doors.children[i]',screen)
+        self.assertIn('door.replaceChildren()',screen)
+        self.assertIn('slice.style.left=-(i*width/2)+"px"',screen)
+        self.assertIn("const wall=stage.cloneNode(true)",screen)
+        self.assertIn('wall.setAttribute("aria-hidden","true")',screen)
+        self.assertIn("wall.inert=true",screen)
+        self.assertIn("door.appendChild(slice)",screen)
+        self.assertIn(".teaser-door-wall #stage",screen)
+        self.assertIn("background:var(--bg);backface-visibility:visible",screen)
+        self.assertNotIn(".teaser-door::after",screen)
+        self.assertNotIn("border:2px solid rgba(255,255,255,.12)",screen)
 
     def test_preview_and_replay_do_not_disturb_live_milestone(self):
         from pathlib import Path
