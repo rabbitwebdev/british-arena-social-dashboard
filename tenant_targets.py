@@ -51,7 +51,10 @@ def _one(settings):
     timer_message=settings.get("timer_message","Offer ends in {time}")
     teaser_enabled=settings.get("teaser_enabled",False)
     teaser_interval=settings.get("teaser_interval",10)
-    teaser_style=settings.get("teaser_style","ripple")
+    teaser_style=settings.get("teaser_style","spotlight")
+    # Existing saved ripple/dissolve selections are superseded by the searchlight.
+    if teaser_style in ("ripple","dissolve"):
+        teaser_style="spotlight"
     if type(enabled) is not bool or type(goal) is not int or goal<0 or goal>2_000_000_000:
         raise ValueError("Invalid milestone target")
     if enabled and goal<1:
@@ -66,7 +69,7 @@ def _one(settings):
         raise ValueError("Celebration image must be a company-uploaded image")
     if enabled and animation=="image_only" and not celebration_image:
         raise ValueError("Image only celebrations require an uploaded 16:9 image")
-    if teaser_style not in ("ripple","page_fold","dissolve"):
+    if teaser_style not in ("spotlight","page_fold"):
         raise ValueError("Unsupported target teaser reveal style")
     if type(teaser_enabled) is not bool:
         raise ValueError("Invalid target teaser setting")
