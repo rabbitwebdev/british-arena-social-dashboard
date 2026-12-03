@@ -48,10 +48,10 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 /* Teasers reveal artwork subtly over the live social wall, never replacing it.
    Animate mostly GPU-friendly transform/opacity; use the mask only for ripple. */
 #teaser-overlay{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;
- --teaser-duration:3.2s;--teaser-ease:cubic-bezier(.22,1,.36,1)}
+ --teaser-duration:4.8s;--teaser-ease:cubic-bezier(.22,1,.36,1)}
 #teaser-overlay.playing{visibility:visible;animation:teaser-fade var(--teaser-duration) ease-in-out both}
 #teaser-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
- opacity:.364;will-change:transform,opacity,clip-path;backface-visibility:hidden}
+ opacity:.65;will-change:transform,opacity,clip-path;backface-visibility:hidden}
 #teaser-overlay.playing.ripple #teaser-art{
  animation:teaser-reveal var(--teaser-duration) var(--teaser-ease) both}
 #teaser-overlay.playing.page-fold #teaser-art{
@@ -75,40 +75,40 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 #teaser-overlay.playing #teaser-emoji:not([hidden]){
  animation:teaser-emoji var(--teaser-duration) ease-in-out both}
 @keyframes teaser-fade{
- 0%{opacity:0}15%{opacity:1}76%{opacity:1}100%{opacity:0}}
+ 0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
 @keyframes teaser-reveal{
- 0%{clip-path:circle(0 at 100% 0%);opacity:0;transform:scale(1.035)}
- 18%{opacity:.325}
- 68%{clip-path:circle(110% at 100% 0%);opacity:.364}
+ 0%{clip-path:circle(0 at 100% 0%);opacity:0;transform:scale(1.025)}
+ 18%{opacity:.60}
+ 43%{clip-path:circle(155% at 100% 0%);opacity:.65;transform:scale(1.01)}
+ 76%{clip-path:circle(155% at 100% 0%);opacity:.65;transform:scale(1)}
  100%{clip-path:circle(155% at 100% 0%);opacity:0;transform:scale(1)}}
 @keyframes teaser-ring-sweep{
  0%{opacity:0;left:100%;top:0%;transform:translate(-50%,-50%) scale(.08)}
- 16%{opacity:.75}
- 68%{opacity:.45}
- 100%{opacity:0;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}}
+ 12%{opacity:.75}
+ 43%{opacity:.35;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}
+ 60%,100%{opacity:0;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}}
 @keyframes teaser-page-fold{
  0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0);
   transform:perspective(1300px) rotateY(-13deg) translateX(2%)}
- 18%{opacity:.234}
- 43%{clip-path:polygon(52% 0,100% 0,100% 100%,85% 100%);
-  transform:perspective(1300px) rotateY(-6deg) translateX(1%);opacity:.364}
- 76%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
-  transform:perspective(1300px) rotateY(0deg) translateX(0);opacity:.364}
+ 16%{opacity:.40}
+ 40%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
+  transform:perspective(1300px) rotateY(0deg) translateX(0);opacity:.65}
+ 76%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:none;opacity:.65}
  100%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:none;opacity:0}}
 @keyframes teaser-fold-sheen{
  0%{opacity:0;transform:translateX(65%) skewX(-12deg)}
- 30%{opacity:.65}
- 68%{opacity:.325}
+ 25%{opacity:.55}
+ 45%{opacity:0;transform:translateX(-65%) skewX(-12deg)}
  100%{opacity:0;transform:translateX(-65%) skewX(-12deg)}}
 @keyframes teaser-dissolve{
- 0%{opacity:0;filter:blur(18px);transform:scale(1.045)}
- 22%{opacity:.234;filter:blur(9px)}
- 48%{opacity:.39;filter:blur(1px);transform:scale(1.015)}
- 72%{opacity:.364;filter:blur(0);transform:scale(1)}
- 100%{opacity:0;filter:blur(8px);transform:scale(1)}}
+ 0%{opacity:0;filter:blur(15px);transform:scale(1.03)}
+ 18%{opacity:.38;filter:blur(5px)}
+ 36%{opacity:.65;filter:blur(0);transform:scale(1)}
+ 76%{opacity:.65;filter:blur(0);transform:scale(1)}
+ 100%{opacity:0;filter:blur(3px);transform:scale(1)}}
 @keyframes teaser-emoji{
- 0%,100%{opacity:0;transform:scale(.92)}
- 40%,67%{opacity:.442;transform:scale(1.015)}}
+ 0%,100%{opacity:0;transform:scale(.94)}
+ 35%,76%{opacity:.65;transform:scale(1.015)}}
 @media(prefers-reduced-motion:reduce){#teaser-overlay{display:none!important}}
 #milestone{position:fixed;inset:0;z-index:10;background:rgba(5,13,43,.94);display:flex;
  flex-direction:column;align-items:center;justify-content:center;gap:3vh;
@@ -294,7 +294,7 @@ function playTeaser(item){
  overlay.classList.add(style==="page_fold"?"page-fold":style);
  void overlay.offsetWidth;
  overlay.classList.add("playing");
- teaserPlayingUntil=Date.now()+3200;
+ teaserPlayingUntil=Date.now()+4800;
 }
 function checkTeasers(){
  if(previewMode||document.hidden||$("milestone").classList.contains("show")||
