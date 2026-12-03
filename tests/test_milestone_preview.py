@@ -186,7 +186,7 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertNotIn("teaser-fold-spotlight",screen)
         self.assertEqual((1+.5)/2,.75)
 
-    def test_vertical_blinds_turn_to_reveal_photo_underneath(self):
+    def test_vertical_blinds_turn_the_actual_social_wall_instead_of_coloured_overlays(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         editor=(root/"company-dashboard.html").read_text()
@@ -194,13 +194,17 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn('["vertical_blinds","Vertical blinds (rotating slats)"]',editor)
         self.assertIn('id="teaser-blinds" aria-hidden="true"',screen)
         self.assertIn("for(let i=0;i<12;i++)",screen)
-        self.assertIn('slat.style.backgroundPosition=(i*100/11)+"% center"',screen)
-        self.assertIn("background-size:1200% 100%",screen)
+        self.assertIn('const stage=$("stage"),width=window.innerWidth,height=window.innerHeight;',screen)
+        self.assertIn("const wall=stage.cloneNode(true)",screen)
+        self.assertIn('slice.style.left=-(i*width/12)+"px"',screen)
+        self.assertIn('slat.appendChild(slice)',screen)
         self.assertIn("animation:teaser-blind-turn var(--teaser-duration)",screen)
         self.assertIn("42%,64%{transform:rotateY(88deg)}",screen)
         self.assertIn("100%{transform:rotateY(0deg)}",screen)
-        self.assertIn("#teaser-overlay.vertical-blinds #teaser-art{display:none}",screen)
-        self.assertIn('overlay.classList.toggle("no-art",!src)',screen)
+        self.assertIn("background:var(--bg)",screen)
+        self.assertNotIn("#teaser-overlay.vertical-blinds #teaser-art{display:none}",screen)
+        self.assertNotIn("background-size:1200% 100%",screen)
+        self.assertNotIn(".teaser-blind-slat::before",screen)
 
     def test_swinging_doors_open_outward_with_full_artwork_beneath(self):
         from pathlib import Path
