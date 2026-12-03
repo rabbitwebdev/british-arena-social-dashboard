@@ -163,6 +163,15 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertNotIn("teaser-dissolve",screen)
         self.assertNotIn("teaser-ring-sweep",screen)
 
+    def test_searchlight_is_ten_percent_larger_without_halo(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertEqual(screen.count("ellipse 25.3vmin 25.3vmin at var(--search-x) var(--search-y)"),2)
+        self.assertIn("#teaser-overlay.spotlight::after{display:none}",screen)
+        self.assertNotIn("ellipse 23vmin 23vmin at var(--search-x)",screen)
+        self.assertNotIn("rgba(255,255,255,.24) 70%",screen)
+        self.assertIn("#000 0%,#000 58%,rgba(0,0,0,.88) 74%,transparent 100%",screen)
+
     def test_page_peel_diagonal_to_bottom_left_then_reverse(self):
         from pathlib import Path
         screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
