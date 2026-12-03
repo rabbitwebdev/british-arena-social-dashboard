@@ -151,6 +151,27 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("teaserPlayingUntil=0;",screen)
         self.assertIn("previewFrame.src",editor)
 
+    def test_three_teaser_reveal_styles_are_selectable_and_previewable(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        editor=(root/"company-dashboard.html").read_text()
+        screen=(root/"company-screen.html").read_text()
+        for option in ("Ripple sweep (top right to bottom left)","Page fold","Dissolve"):
+            self.assertIn(option,editor)
+        for style in ("ripple","page_fold","dissolve"):
+            self.assertIn(style,screen)
+            self.assertIn(style,editor)
+        self.assertIn("teaser_style:teaserStyle.value",editor)
+        self.assertIn("teaser_style:teaserStyle.value",editor)
+        self.assertIn("teaser_style",screen)
+        self.assertIn("100% 0%",screen)
+        self.assertIn("teaser-page-fold",screen)
+        self.assertIn("teaser-dissolve",screen)
+        self.assertIn("teaser-ring-sweep",screen)
+        self.assertIn('overlay.classList.add("playing")',screen)
+        self.assertIn("social-target-teaser-preview",editor)
+        self.assertIn("social-target-teaser-preview",screen)
+
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
