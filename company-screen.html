@@ -117,25 +117,20 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  0%{opacity:1}96%{opacity:1}100%{opacity:0}}
 /* 75% maximum reveal, with matched polygon vertices for smooth interpolation.
    The artwork is always fully opaque wherever the corner exposes it. */
+/* Single continuous peel, then a gentle reverse fold. Each half moves
+   between two matching four-point shapes, without stepped intermediate poses.
+   The open trapezoid exposes 75% of the opaque artwork beneath the wall. */
 @keyframes teaser-page-fold{
- 0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
- 8%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}
- 18%{clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
- 30%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}
- 44%,61%{clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}
- 73%{clip-path:polygon(36% 0,100% 0,100% 74%,68% 74%)}
- 85%{clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
- 94%{clip-path:polygon(94% 0,100% 0,100% 9%,98% 9%)}
+ 0%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0);
+     animation-timing-function:cubic-bezier(.42,0,.58,1)}
+ 45%,64%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%);
+     animation-timing-function:cubic-bezier(.42,0,.58,1)}
  100%{opacity:1;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 @keyframes teaser-page-curl{
- 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
- 8%{opacity:1;clip-path:polygon(94% 0,98% 9%,100% 9%,97% 0)}
- 18%{clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
- 30%{clip-path:polygon(36% 0,68% 74%,83% 74%,52% 0)}
- 44%,61%{clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}
- 73%{clip-path:polygon(36% 0,68% 74%,83% 74%,52% 0)}
- 85%{clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
- 94%{clip-path:polygon(94% 0,98% 9%,100% 9%,97% 0)}
+ 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0);
+     animation-timing-function:cubic-bezier(.42,0,.58,1)}
+ 45%,64%{opacity:1;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0);
+     animation-timing-function:cubic-bezier(.42,0,.58,1)}
  100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 
 @keyframes teaser-dissolve{
