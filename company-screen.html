@@ -50,6 +50,8 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
 #teaser-overlay{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;
  --teaser-duration:4.8s;--teaser-ease:cubic-bezier(.22,1,.36,1)}
 #teaser-overlay.playing{visibility:visible;animation:teaser-fade var(--teaser-duration) ease-in-out both}
+/* The page-fold overlay stays visible until the paper has folded back. */
+#teaser-overlay.playing.page-fold{animation:teaser-fold-overlay var(--teaser-duration) linear both}
 #teaser-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
  opacity:.65;will-change:transform,opacity,clip-path;backface-visibility:hidden}
 #teaser-overlay.playing.ripple #teaser-art{
@@ -97,24 +99,29 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  12%{opacity:.75}
  43%{opacity:.35;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}
  60%,100%{opacity:0;left:0%;top:100%;transform:translate(-50%,-50%) scale(2.3)}}
+/* At maximum peel the trapezoid covers exactly 75% of the screen:
+   (0,0) → (100,0) → (100,100) → (50,100).
+   Both artwork and flap return to their original closed geometry. */
+@keyframes teaser-fold-overlay{
+ 0%{opacity:0}6%{opacity:1}94%{opacity:1}100%{opacity:0}}
 @keyframes teaser-page-fold{
- 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0)}
- 14%{opacity:.55}
- 44%{clip-path:polygon(52% 0,100% 0,100% 78%);opacity:.65}
- 78%{clip-path:polygon(52% 0,100% 0,100% 78%);opacity:.65}
- 100%{clip-path:polygon(52% 0,100% 0,100% 78%);opacity:0}}
+ 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
+ 12%{opacity:.65;clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
+ 42%,62%{opacity:.65;clip-path:polygon(0 0,100% 0,100% 100%,50% 100%)}
+ 84%{opacity:.65;clip-path:polygon(75% 0,100% 0,100% 36%,90% 36%)}
+ 100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 @keyframes teaser-page-curl{
- 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0)}
- 13%{opacity:.95}
- 44%{clip-path:polygon(52% 0,100% 78%,53% 59%);opacity:.98}
- 78%{clip-path:polygon(52% 0,100% 78%,53% 59%);opacity:.98}
- 100%{clip-path:polygon(52% 0,100% 78%,53% 59%);opacity:0}}
+ 0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}
+ 12%{opacity:.98;clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
+ 42%,62%{opacity:.98;clip-path:polygon(0 0,50% 100%,65% 100%,13% 0)}
+ 84%{opacity:.98;clip-path:polygon(75% 0,90% 36%,100% 36%,89% 0)}
+ 100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 0,100% 0)}}
 @keyframes teaser-fold-sheen{
  0%{opacity:0;transform:translate(28%,-18%)}
- 18%{opacity:.5}
- 44%{opacity:.18;transform:translate(-28%,26%)}
- 78%{opacity:.18;transform:translate(-28%,26%)}
- 100%{opacity:0;transform:translate(-28%,26%)}}
+ 12%{opacity:.45;transform:translate(15%,-9%)}
+ 42%,62%{opacity:.20;transform:translate(-28%,26%)}
+ 84%{opacity:.45;transform:translate(15%,-9%)}
+ 100%{opacity:0;transform:translate(28%,-18%)}}
 @keyframes teaser-dissolve{
  0%{opacity:0;filter:blur(15px);transform:scale(1.03)}
  18%{opacity:.38;filter:blur(5px)}
