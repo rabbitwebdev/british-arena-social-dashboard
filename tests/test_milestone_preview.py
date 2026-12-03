@@ -140,7 +140,7 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn('id="teaser-overlay" aria-hidden="true"',screen)
         self.assertIn("pointer-events:none",screen)
         self.assertIn("clip-path:circle(0 at 100% 0%)",screen)
-        self.assertIn("opacity:.364",screen)
+        self.assertIn("opacity:.65",screen)
         self.assertIn("function checkTeasers()",screen)
         self.assertIn('item.state!=="armed"&&item.state!=="waiting"',screen)
         self.assertIn('item.teaser_enabled!==true',screen)
@@ -176,13 +176,13 @@ class MilestonePreviewTests(unittest.TestCase):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         screen=(root/"company-screen.html").read_text()
-        self.assertIn("--teaser-duration:3.2s",screen)
+        self.assertIn("--teaser-duration:4.8s",screen)
         self.assertIn("cubic-bezier(.22,1,.36,1)",screen)
         self.assertIn("animation:teaser-reveal var(--teaser-duration)",screen)
         self.assertIn("animation:teaser-page-fold var(--teaser-duration)",screen)
         self.assertIn("animation:teaser-dissolve var(--teaser-duration)",screen)
         self.assertNotIn("steps(12,end)",screen)
-        self.assertIn("teaserPlayingUntil=Date.now()+3200",screen)
+        self.assertIn("teaserPlayingUntil=Date.now()+4800",screen)
         self.assertIn("prefers-reduced-motion:reduce",screen)
         self.assertIn("pointer-events:none",screen)
 
@@ -190,12 +190,22 @@ class MilestonePreviewTests(unittest.TestCase):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         screen=(root/"company-screen.html").read_text()
-        for strength in ("opacity:.364","opacity:.325","opacity:.234","opacity:.39"):
+        for strength in ("opacity:.65","opacity:.60","opacity:.40","opacity:.38"):
             self.assertIn(strength,screen)
         self.assertIn("teaser-page-fold",screen)
         self.assertIn("teaser-dissolve",screen)
         self.assertIn("teaser-reveal",screen)
-        self.assertIn("--teaser-duration:3.2s",screen)
+        self.assertIn("--teaser-duration:4.8s",screen)
+
+    def test_teaser_artwork_holds_clear_then_fades_out_gradually(self):
+        from pathlib import Path
+        screen=(Path(__file__).resolve().parents[1]/"company-screen.html").read_text()
+        self.assertIn("43%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
+        self.assertIn("76%{clip-path:circle(155% at 100% 0%);opacity:.65",screen)
+        self.assertIn("76%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:none;opacity:.65}",screen)
+        self.assertIn("76%{opacity:.65;filter:blur(0);transform:scale(1)}",screen)
+        self.assertIn("100%{opacity:0;filter:blur(3px)",screen)
+        self.assertIn("78%{opacity:1}100%{opacity:0}",screen)
 
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
