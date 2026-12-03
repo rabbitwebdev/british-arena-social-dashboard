@@ -200,8 +200,18 @@ function renderTargets(){
   const teaserInterval=document.createElement("input");teaserInterval.type="number";
   teaserInterval.min="5";teaserInterval.max="120";teaserInterval.step="1";
   teaserInterval.value=value.teaser_interval??10;teaserIntervalLabel.append(teaserInterval);
+  const teaserStyleLabel=document.createElement("label");
+  teaserStyleLabel.textContent="Teaser reveal style";
+  const teaserStyle=document.createElement("select");
+  for(const [id,text] of [["ripple","Ripple sweep (top right to bottom left)"],
+                          ["page_fold","Page fold"],["dissolve","Dissolve"]]){
+    const option=document.createElement("option");option.value=id;option.textContent=text;
+    teaserStyle.append(option);
+  }
+  teaserStyle.value=value.teaser_style||"ripple";
+  teaserStyleLabel.append(teaserStyle);
   const teaserHint=document.createElement("p");teaserHint.className="muted small";
-  teaserHint.textContent="Brief, transparent ripple over the social wall. Uses this target's 16:9 artwork, or an animated emoji if no image is uploaded. Automatically stops during celebrations.";
+  teaserHint.textContent="Brief, transparent reveal over the social wall. Uses this target's 16:9 artwork, or an emoji if none is uploaded. Automatically stops during celebrations.";
   const timerToggleLabel=document.createElement("label");
   const timerToggle=document.createElement("input");timerToggle.type="checkbox";
   timerToggle.checked=value.timer_enabled===true;
@@ -274,6 +284,7 @@ function renderTargets(){
   const sync=()=>{
    for(const el of [goal,msg,anim,duration,imageUpload,timerToggle,teaserToggle])el.disabled=!editable||!enable.checked;
    teaserInterval.disabled=!editable||!enable.checked||!teaserToggle.checked;
+   teaserStyle.disabled=!editable||!enable.checked||!teaserToggle.checked;
    timerText.disabled=!editable||!enable.checked||!timerToggle.checked;
    clearImage.disabled=!editable||!enable.checked;
    countdownToggle.disabled=!editable||!enable.checked;
@@ -286,13 +297,14 @@ function renderTargets(){
     timer_enabled:enable.checked&&timerToggle.checked,
     timer_message:timerText.value,
     teaser_enabled:enable.checked&&teaserToggle.checked,
-    teaser_interval:teaserInterval.value?Number(teaserInterval.value):10};
+    teaser_interval:teaserInterval.value?Number(teaserInterval.value):10,
+    teaser_style:teaserStyle.value};
    updateTimerExample();
    current.targets={...(current.targets||{}),[name]:{
      ...steps[0],...(steps.length>1?{next_targets:steps.slice(1)}:{})}};
    renderCountdownExample();
   };
-  for(const el of [enable,goal,msg,anim,duration,teaserToggle,teaserInterval,timerToggle,timerText,countdownToggle,countdownText])
+  for(const el of [enable,goal,msg,anim,duration,teaserToggle,teaserInterval,teaserStyle,timerToggle,timerText,countdownToggle,countdownText])
     el.addEventListener("input",sync);
   const preview=document.createElement("button");preview.type="button";preview.className="secondary";
   preview.textContent="▶ Preview celebration";
@@ -319,7 +331,8 @@ function renderTargets(){
   previewTeaser.onclick=()=>{
     const target={goal:Number(goal.value)||1,message:msg.value||"Target reached!",
       animation:anim.value,celebration_image:imageRef,display_duration:Number(duration.value)||8,
-      teaser_enabled:true,teaser_interval:Number(teaserInterval.value)||10};
+      teaser_enabled:true,teaser_interval:Number(teaserInterval.value)||10,
+      teaser_style:teaserStyle.value};
     openMilestonePreview(name,label,target,"social-target-teaser-preview");
   };
   const previewCountdown=document.createElement("button");
@@ -339,7 +352,7 @@ function renderTargets(){
     openMilestonePreview(name,label,target,"social-countdown-preview",remaining);
   });
   block.append(enableLabel,goalLabel,msgLabel,animLabel,imageOnlyHelp,imageLabel,durationLabel,
-    teaserToggleLabel,teaserIntervalLabel,teaserHint,previewTeaser,
+    teaserToggleLabel,teaserIntervalLabel,teaserStyleLabel,teaserHint,previewTeaser,
     timerToggleLabel,timerTextLabel,timerExample,
     countdownToggleLabel,countdownTextLabel,countdownExample,preview,previewCountdown);
   if(index>0){
@@ -367,7 +380,7 @@ function renderTargets(){
        animation:"confetti",celebration_image:"",display_duration:8,
        countdown_enabled:false,countdown_message:"Only {remaining} more to go!",
        timer_enabled:false,timer_message:"Offer ends in {time}",
-       teaser_enabled:false,teaser_interval:10});
+       teaser_enabled:false,teaser_interval:10,teaser_style:"ripple"});
     current.targets={...(current.targets||{}),[name]:{
       ...steps[0],next_targets:steps.slice(1)}};
     renderTargets();
@@ -576,6 +589,8 @@ function gather(){
    if(t?.enabled&&(!Number.isInteger(t.display_duration)||t.display_duration<5||t.display_duration>3600))
      throw Error("Celebration duration must be between 5 and 3600 seconds for "+label);
    for(const step of [t,...(t?.next_targets||[])]){
+     if(step?.teaser_enabled&&!["ripple","page_fold","dissolve"].includes(step.teaser_style))
+       throw Error("Choose a valid teaser reveal style for "+label);
      if(step?.teaser_enabled&&(!Number.isInteger(step.teaser_interval)||
           step.teaser_interval<5||step.teaser_interval>120))
        throw Error("Teaser interval must be between 5 and 120 seconds for "+label);
