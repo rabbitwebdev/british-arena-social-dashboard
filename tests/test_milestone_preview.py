@@ -139,7 +139,7 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("social-target-teaser-preview",screen)
         self.assertIn('id="teaser-overlay" aria-hidden="true"',screen)
         self.assertIn("teaser_style:teaserStyle.value",editor)
-        self.assertIn('teaserStyle.value=["page_fold","vertical_blinds","swing_doors"].includes(value.teaser_style)?value.teaser_style:"spotlight"',editor)
+        self.assertIn('teaserStyle.value=["page_fold","vertical_blinds","swing_doors","hybrid_reveal"].includes(value.teaser_style)?value.teaser_style:"spotlight"',editor)
         self.assertNotIn('["dissolve","Dissolve"]',editor)
         self.assertNotIn('["ripple","Ripple sweep',editor)
         self.assertIn("function checkTeasers()",screen)
@@ -233,6 +233,35 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("background:var(--bg);backface-visibility:visible",screen)
         self.assertNotIn(".teaser-door::after",screen)
         self.assertNotIn("border:2px solid rgba(255,255,255,.12)",screen)
+
+    def test_hybrid_teaser_combines_spotlight_wall_blinds_and_hinged_wall_doors(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        screen=(root/"company-screen.html").read_text()
+        editor=(root/"company-dashboard.html").read_text()
+        self.assertIn('["hybrid_reveal","Hybrid Reveal (spotlight + blinds + doors)"]',editor)
+        self.assertIn('id="teaser-hybrid" aria-hidden="true"',screen)
+        self.assertIn('hybrid_reveal:"hybrid-reveal"',screen)
+        self.assertIn("#teaser-overlay.playing.hybrid-reveal #teaser-art",screen)
+        self.assertIn("@keyframes teaser-hybrid-beam",screen)
+        self.assertIn("--hybrid-beam:25.3vmin",screen)
+        self.assertIn("--hybrid-beam:250vmax",screen)
+        self.assertIn('if(style==="hybrid-reveal"){',screen)
+        self.assertIn("for(let i=0;i<12;i++)",screen)
+        self.assertIn('const leaf=hybrid.children[i<6?0:1]',screen)
+        self.assertIn("const wall=stage.cloneNode(true)",screen)
+        self.assertIn('slice.style.left=-(i*width/12)+"px"',screen)
+        self.assertIn("stage.classList.add(\"teaser-hybrid-original\")",screen)
+        self.assertIn("stage.classList.remove(\"teaser-hybrid-original\")",screen)
+        self.assertIn("28%,97%{visibility:hidden}",screen)
+        self.assertIn("animation:teaser-hybrid-slat-turn",screen)
+        self.assertIn("animation:teaser-hybrid-left",screen)
+        self.assertIn("animation:teaser-hybrid-right",screen)
+        self.assertIn("65%,75%{transform:rotateY(-76deg)}",screen)
+        self.assertIn("65%,75%{transform:rotateY(76deg)}",screen)
+        self.assertIn("65%,75%{transform:rotateY(79deg)}",screen)
+        self.assertNotIn("teaser-hybrid-fake-panel",screen)
+        self.assertIn("@media(prefers-reduced-motion:reduce)",screen)
 
     def test_preview_and_replay_do_not_disturb_live_milestone(self):
         from pathlib import Path
