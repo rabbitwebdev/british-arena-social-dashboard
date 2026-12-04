@@ -175,72 +175,7 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  42%,64%{clip-path:inset(0 0 0 0)}
  100%{clip-path:inset(0 50% 0 50%)}}
 
-/* HYBRID REVEAL: a soft search beam travels over the real social wall.
-   Then the wall is divided into 12 genuine snapshots, six per door leaf:
-   the strips turn while the two wall halves swing outward. No fake panels. */
-@property --hybrid-beam{syntax:"<length>";inherits:false;initial-value:0px}
-#teaser-overlay.hybrid-reveal #teaser-art,
-#teaser-overlay.hybrid-reveal #teaser-emoji{
- --search-x:18%;--search-y:36%;--hybrid-beam:0px;
- -webkit-mask-image:radial-gradient(circle var(--hybrid-beam) at var(--search-x) var(--search-y),
- #000 0%,#000 58%,rgba(0,0,0,.88) 74%,transparent 100%);
- mask-image:radial-gradient(circle var(--hybrid-beam) at var(--search-x) var(--search-y),
- #000 0%,#000 58%,rgba(0,0,0,.88) 74%,transparent 100%)}
-#teaser-overlay.playing.hybrid-reveal #teaser-art,
-#teaser-overlay.playing.hybrid-reveal #teaser-emoji{
- animation:teaser-hybrid-beam var(--teaser-duration) ease-in-out both}
-#teaser-hybrid{display:none;position:absolute;inset:0;z-index:2;
- pointer-events:none;perspective:1300px;transform-style:preserve-3d}
-#teaser-overlay.hybrid-reveal #teaser-hybrid{display:block;visibility:hidden}
-#teaser-overlay.playing.hybrid-reveal #teaser-hybrid{
- animation:teaser-hybrid-appear var(--teaser-duration) linear both}
-.teaser-hybrid-leaf{position:absolute;inset:0 auto 0 0;width:50%;
- transform-style:preserve-3d;will-change:transform}
-.teaser-hybrid-leaf-right{left:50%;transform-origin:100% 50%}
-.teaser-hybrid-leaf-left{transform-origin:0 50%}
-#teaser-overlay.playing.hybrid-reveal .teaser-hybrid-leaf-left{
- animation:teaser-hybrid-left var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
-#teaser-overlay.playing.hybrid-reveal .teaser-hybrid-leaf-right{
- animation:teaser-hybrid-right var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
-.teaser-hybrid-slat{position:absolute;top:0;bottom:0;width:calc(100% / 6);
- transform-origin:50% 50%;overflow:hidden;background:var(--bg);
- backface-visibility:visible;will-change:transform}
-.teaser-hybrid-wall{position:absolute;top:0;left:0;overflow:hidden;
- width:100vw;height:100vh;max-width:none;pointer-events:none}
-.teaser-hybrid-wall #stage{position:absolute;inset:0 auto auto 0;
- width:100vw!important;height:100vh!important;max-width:none;
- margin:0;pointer-events:none}
-#teaser-overlay.playing.hybrid-reveal .teaser-hybrid-slat{
- animation:teaser-hybrid-slat-turn var(--teaser-duration) cubic-bezier(.45,0,.55,1) both}
-#stage.teaser-hybrid-original{
- animation:teaser-hybrid-original var(--teaser-duration,4.8s) linear both}
-@keyframes teaser-hybrid-original{
- 0%,27%{visibility:visible}
- 28%,97%{visibility:hidden}
- 100%{visibility:visible}}
-@keyframes teaser-hybrid-appear{
- 0%,27%{visibility:hidden}
- 28%,99%{visibility:visible}
- 100%{visibility:hidden}}
-@keyframes teaser-hybrid-beam{
- 0%{--search-x:18%;--search-y:36%;--hybrid-beam:0px}
- 9%{--search-x:30%;--search-y:29%;--hybrid-beam:25.3vmin}
- 19%{--search-x:64%;--search-y:27%;--hybrid-beam:25.3vmin}
- 27%{--search-x:74%;--search-y:65%;--hybrid-beam:25.3vmin}
- 33%,100%{--search-x:74%;--search-y:65%;--hybrid-beam:250vmax}}
-@keyframes teaser-hybrid-left{
- 0%,28%{transform:rotateY(0deg)}
- 65%,75%{transform:rotateY(-76deg)}
- 100%{transform:rotateY(0deg)}}
-@keyframes teaser-hybrid-right{
- 0%,28%{transform:rotateY(0deg)}
- 65%,75%{transform:rotateY(76deg)}
- 100%{transform:rotateY(0deg)}}
-@keyframes teaser-hybrid-slat-turn{
- 0%,28%{transform:rotateY(0deg)}
- 65%,75%{transform:rotateY(79deg)}
- 100%{transform:rotateY(0deg)}}
-@media(prefers-reduced-motion:reduce){#teaser-overlay{display:none!important}#stage.teaser-hybrid-original{animation:none!important;visibility:visible!important}}
+@media(prefers-reduced-motion:reduce){#teaser-overlay{display:none!important}}
 #milestone{position:fixed;inset:0;z-index:10;background:rgba(5,13,43,.94);display:flex;
  flex-direction:column;align-items:center;justify-content:center;gap:3vh;
  text-align:center;padding:5vw;pointer-events:none;opacity:0;visibility:hidden}
@@ -295,7 +230,6 @@ h2{font-size:clamp(13px,var(--subtitle-size,2vw),70px);margin:0;font-weight:500}
  <div id="teaser-fold-flap" aria-hidden="true"></div>
  <div id="teaser-blinds" aria-hidden="true"></div>
  <div id="teaser-doors" aria-hidden="true"><div class="teaser-door teaser-door-left"></div><div class="teaser-door teaser-door-right"></div></div>
- <div id="teaser-hybrid" aria-hidden="true"><div class="teaser-hybrid-leaf teaser-hybrid-leaf-left"></div><div class="teaser-hybrid-leaf teaser-hybrid-leaf-right"></div></div>
 </div>
 <div id="celebration" aria-live="polite"></div><div id="status"></div>
 <div id="milestone" role="status" aria-live="polite" aria-atomic="true">
@@ -315,6 +249,9 @@ let version=null,previous=null,settings=null,slideIndex=0,nextSlideAt=0,initiali
 let knownMilestoneEvents={},milestonesReady=false,milestoneTimer=null;
 let celebrationTicker=null,celebrationEndsAt=0;
 let teaserMilestones={},teaserDue=new Map(),teaserPlayingUntil=0;
+const HYBRID_STYLES=["spotlight","vertical-blinds","swing-doors"];
+const hybridPhases=new Map();
+let previewHybridTimer=null,previewHybridPhase=0;
 const FONT_BASE={heading:5,subtitle:2,counts:9,labels:1.7,countdowns:2.8,
  slide_title:3.5,slide_text:1.7,celebration:5,footer:1.2};
 const FONT_CSS={heading:"heading-size",subtitle:"subtitle-size",counts:"count-size",
@@ -416,13 +353,11 @@ function updateSocialQr(){
  }
  container.hidden=!count;
 }
-function playTeaser(item){
- if(!item||$("milestone").classList.contains("show")||Date.now()<teaserPlayingUntil)return;
+function playTeaser(item,styleOverride=null){
+ if(!item||$("milestone").classList.contains("show")||Date.now()<teaserPlayingUntil)return false;
  const overlay=$("teaser-overlay"),art=$("teaser-art"),emoji=$("teaser-emoji");
- const style=({page_fold:"page-fold",vertical_blinds:"vertical-blinds",
-   swing_doors:"swing-doors",hybrid_reveal:"hybrid-reveal"})[item.teaser_style]||"spotlight";
- const stage=$("stage");
- stage.classList.remove("teaser-hybrid-original");
+ const style=styleOverride||({page_fold:"page-fold",vertical_blinds:"vertical-blinds",
+   swing_doors:"swing-doors"})[item.teaser_style]||"spotlight";
  const src=imageSource(item.celebration_image||"");
  art.hidden=!src;
  if(src)art.src=src;else art.removeAttribute("src");
@@ -478,40 +413,13 @@ function playTeaser(item){
      door.appendChild(slice);
    }
  }
- // Hybrid is two outward-hinged halves of the real wall, each containing
- // six rotating slices of the same wall. No coloured covers are added.
- const hybrid=$("teaser-hybrid");
- for(const leaf of hybrid.children)leaf.replaceChildren();
- if(style==="hybrid-reveal"){
-   const width=window.innerWidth,height=window.innerHeight;
-   for(let i=0;i<12;i++){
-     const leaf=hybrid.children[i<6?0:1];
-     const slat=document.createElement("div");
-     slat.className="teaser-hybrid-slat";
-     slat.style.left=((i%6)*100/6)+"%";
-     const slice=document.createElement("div");
-     slice.className="teaser-hybrid-wall";
-     slice.style.width=width+"px";
-     slice.style.height=height+"px";
-     slice.style.left=-(i*width/12)+"px";
-     const wall=stage.cloneNode(true);
-     wall.setAttribute("aria-hidden","true");
-     wall.inert=true;
-     wall.style.width=width+"px";
-     wall.style.minHeight=height+"px";
-     wall.style.height=height+"px";
-     slice.appendChild(wall);
-     slat.appendChild(slice);
-     leaf.appendChild(slat);
-   }
- }
  overlay.className="";
  overlay.classList.add(style);
  overlay.classList.toggle("no-art",!src);
  void overlay.offsetWidth;
- if(style==="hybrid-reveal")stage.classList.add("teaser-hybrid-original");
  overlay.classList.add("playing");
  teaserPlayingUntil=Date.now()+4800;
+ return true;
 }
 function checkTeasers(){
  if(previewMode||document.hidden||$("milestone").classList.contains("show")||
@@ -523,8 +431,14 @@ function checkTeasers(){
    const key=channel+":"+item.active_index+":"+item.goal;
    if(!teaserDue.has(key)){teaserDue.set(key,now+interval);continue}
    if(now>=teaserDue.get(key)){
-     teaserDue.set(key,now+interval);
-     playTeaser(item);return;
+     // Three separate 4.8s reveals, each spaced by the configured frequency.
+     const phase=item.teaser_style==="hybrid_reveal"?(hybridPhases.get(key)||0):null;
+     const style=phase===null?null:HYBRID_STYLES[phase];
+     if(playTeaser(item,style)){
+       teaserDue.set(key,now+interval);
+       if(phase!==null)hybridPhases.set(key,(phase+1)%HYBRID_STYLES.length);
+       return;
+     }
    }
  }
 }
@@ -533,7 +447,13 @@ function checkMilestones(events){
  teaserMilestones=active;
  const freshKeys=new Set(Object.entries(active).filter(([,item])=>item).map(
    ([channel,item])=>channel+":"+item.active_index+":"+item.goal));
- for(const key of teaserDue.keys())if(!freshKeys.has(key))teaserDue.delete(key);
+ for(const key of teaserDue.keys())if(!freshKeys.has(key)){
+   teaserDue.delete(key);hybridPhases.delete(key);
+ }
+ for(const [channel,item] of Object.entries(active)){
+   const key=channel+":"+item?.active_index+":"+item?.goal;
+   if(item?.teaser_style!=="hybrid_reveal")hybridPhases.delete(key);
+ }
  if(!milestonesReady){
   for(const [channel,item] of Object.entries(active)){
     knownMilestoneEvents[channel]=item.event_id||null;
@@ -700,13 +620,25 @@ if(previewMode){
       (item.display_duration!==undefined&&
        (!Number.isInteger(item.display_duration)||item.display_duration<5||item.display_duration>3600)))return;
    if(payload.type==="social-target-teaser-preview"){
+     if(previewHybridTimer!==null){clearInterval(previewHybridTimer);previewHybridTimer=null}
      if(milestoneTimer){clearTimeout(milestoneTimer);milestoneTimer=null}
      $("milestone").className="";
      stopCelebrationTimer();
      teaserPlayingUntil=0;
-     playTeaser(item);
+     previewHybridPhase=0;
+     if(item.teaser_style==="hybrid_reveal"){
+       const interval=Math.max(5,Math.min(120,item.teaser_interval||10))*1000;
+       const nextPhase=()=>{
+         if(document.hidden||$("milestone").classList.contains("show"))return;
+         if(playTeaser(item,HYBRID_STYLES[previewHybridPhase]))
+           previewHybridPhase=(previewHybridPhase+1)%HYBRID_STYLES.length;
+       };
+       nextPhase(); // Spotlight now, then Blinds and Doors at frequency intervals.
+       previewHybridTimer=setInterval(nextPhase,interval);
+     }else playTeaser(item);
      return;
    }
+   if(previewHybridTimer!==null){clearInterval(previewHybridTimer);previewHybridTimer=null}
    if(payload.type==="social-milestone-preview"){
      $("target-countdowns").replaceChildren();$("target-countdowns").hidden=true;
      showMilestone(payload.channel,item);
