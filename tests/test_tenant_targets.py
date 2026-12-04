@@ -465,7 +465,7 @@ class MilestoneTests(unittest.TestCase):
             with self.subTest(legacy=legacy):
                 migrated=tenant_targets.validate({"facebook":{**base,"teaser_style":legacy}})
                 self.assertEqual(migrated["facebook"]["teaser_style"],"spotlight")
-        for style in ("spotlight","page_fold","vertical_blinds","swing_doors"):
+        for style in ("spotlight","page_fold","vertical_blinds","swing_doors","hybrid_reveal"):
             with self.subTest(style=style):
                 config=tenant_targets.validate({"instagram":{
                     **base,"teaser_style":style,
@@ -485,6 +485,13 @@ class MilestoneTests(unittest.TestCase):
             with self.subTest(style=style):
                 validated=tenant_targets.validate({"facebook":{**base,"teaser_style":style}})
                 self.assertEqual(validated["facebook"]["teaser_style"],style)
+
+    def test_hybrid_teaser_style_is_valid_and_persists_in_milestone_config(self):
+        base={"enabled":True,"goal":1300,"message":"First","animation":"confetti",
+              "teaser_enabled":True,"teaser_interval":10,"teaser_style":"hybrid_reveal"}
+        validated=tenant_targets.validate({"instagram":base})
+        self.assertEqual(validated["instagram"]["teaser_style"],"hybrid_reveal")
+        self.assertEqual(tenant_targets.stages(validated["instagram"])[0]["teaser_style"],"hybrid_reveal")
 
     def test_teaser_style_reaches_screen_event_payload_without_changing_goal(self):
         root=tenant_screens.get_config(self.db,self.org)["settings"]
