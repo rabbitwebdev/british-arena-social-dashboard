@@ -205,14 +205,14 @@ function renderTargets(){
   const teaserStyle=document.createElement("select");
   for(const [id,text] of [["spotlight","Search spotlight"],["page_fold","Page peel (top right to bottom left)"],
                           ["vertical_blinds","Vertical blinds (rotating slats)"],["swing_doors","Swinging doors (open outwards)"],
-                          ["hybrid_reveal","Hybrid Reveal (spotlight + blinds + doors)"]]){
+                          ["hybrid_reveal","Hybrid Reveal (Spotlight → Blinds → Doors)"]]){
     const option=document.createElement("option");option.value=id;option.textContent=text;
     teaserStyle.append(option);
   }
   teaserStyle.value=["page_fold","vertical_blinds","swing_doors","hybrid_reveal"].includes(value.teaser_style)?value.teaser_style:"spotlight";
   teaserStyleLabel.append(teaserStyle);
   const teaserHint=document.createElement("p");teaserHint.className="muted small";
-  teaserHint.textContent="Choose searchlight, page peel, vertical blinds, swinging doors, or Hybrid Reveal which combines a scanning searchlight with rotating wall-blinds and outward-swinging wall doors. Teasers stop during celebrations.";
+  teaserHint.textContent="Hybrid Reveal runs Spotlight first, then Vertical Blinds, then Swinging Doors as separate teasers. The Teaser frequency determines the delay between starts (for example, every 10 seconds). The sequence repeats and pauses for milestone celebrations.";
   const timerToggleLabel=document.createElement("label");
   const timerToggle=document.createElement("input");timerToggle.type="checkbox";
   timerToggle.checked=value.timer_enabled===true;
