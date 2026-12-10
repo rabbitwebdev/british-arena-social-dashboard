@@ -272,6 +272,30 @@ class MilestonePreviewTests(unittest.TestCase):
         self.assertIn("previewFrame.src",editor)
         self.assertIn('id="replay-preview"',editor)
 
+    def test_company_dashboard_milestones_have_separate_numbered_sections(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        editor=(root/"company-dashboard.html").read_text()
+        self.assertIn('group.className="milestone-channel"',editor)
+        self.assertIn('groupHead.className="milestone-channel-head"',editor)
+        self.assertIn('groupBody.className="milestone-channel-body"',editor)
+        self.assertIn('block.className="milestone-card"',editor)
+        self.assertIn('cardHead.className="milestone-card-head"',editor)
+        self.assertIn('stepNumber.className="milestone-number"',editor)
+        self.assertIn('section.className="milestone-section"',editor)
+        for heading in ("01 · Target & celebration","02 · Celebration artwork",
+                        "03 · Teaser reveal","04 · Celebration timer",
+                        "05 · Live target countdown"):
+            self.assertIn(heading,editor)
+        self.assertIn('actions.append(preview,previewCountdown)',editor)
+        self.assertIn('actions.append(remove)',editor)
+        self.assertIn('groupBody.append(block);sync()',editor)
+        self.assertIn('groupBody.append(add);holder.append(group)',editor)
+        self.assertIn('.milestone-card:nth-child(even)',editor)
+        self.assertIn('@media(max-width:780px)',editor)
+        self.assertIn('teaser_style:teaserStyle.value',editor)
+        self.assertIn('openMilestonePreview(name,label,target,"social-target-teaser-preview")',editor)
+
     def test_editor_contains_preview_and_replay_ui(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
