@@ -165,6 +165,101 @@ class CompanyScreenTests(unittest.TestCase):
         self.assertTrue(route(viewer,self.db,"GET"))
         self.assertEqual(viewer.response[0],403)
 
+    def test_published_qr_encodes_tracked_link_and_preserves_utm_redirect(self):
+        import io
+        from unittest.mock import patch
+        token=tenant_screens.rotate_screen_key(self.db,"british-arena")
+        destination=("https://www.facebook.com/BritishArena/?utm_source=Bar%20Screens"
+                     "&utm_medium=QR%20Code&utm_campaign=Followers")
+        cfg=tenant_screens.get_config(self.db,"british-arena")["settings"]
+        tenant_screens.save_config(self.db,"british-arena",{
+            **cfg,"qr_enabled":True,"qr_facebook":True,"qr_instagram":False,
+            "facebook_url":destination})
+        class Handler:
+            def __init__(self,path):
+                self.path=path;self.response=None;self.headers={};self.wfile=io.BytesIO()
+            def json_response(self,status,payload):self.response=(status,payload)
+            def send_response(self,status):self.response=(status,None)
+            def send_header(self,k,v):self.headers[k]=v
+            def end_headers(self):pass
+            def current_user(self):return None
+        route=tenant_screens.handler_route
+        draft=Handler("/q/"+token+"/facebook")
+        self.assertTrue(route(draft,self.db,"GET"))
+        self.assertEqual(draft.response[0],404)
+        tenant_screens.publish(self.db,"british-arena")
+        qr=Handler("/api/screens/"+token+"/qr/facebook")
+        with patch.object(tenant_screens,"qr_svg",wraps=tenant_screens.qr_svg) as svg:
+            self.assertTrue(route(qr,self.db,"GET"))
+            self.assertEqual(qr.response[0],200)
+            self.assertEqual(svg.call_args.args[0],
+                "https://staging.example.test/q/"+token+"/facebook")
+        click=Handler("/q/"+token+"/facebook")
+        self.assertTrue(route(click,self.db,"GET"))
+        self.assertEqual(click.response[0],302)
+        self.assertEqual(click.headers["Location"],destination)
+        self.assertEqual(click.headers["Cache-Control"],"no-store, private")
+        report=tenant_screens.qr_scan_report(self.db,"british-arena")
+        self.assertEqual(report["totals"]["all"],1)
+        self.assertEqual(report["totals"]["facebook"],1)
+        self.assertEqual(report["campaigns"][0]["source"],"Bar Screens")
+        self.assertEqual(report["campaigns"][0]["medium"],"QR Code")
+        self.assertEqual(report["campaigns"][0]["campaign"],"Followers")
+        self.assertEqual(tenant_screens.qr_scan_report(self.db,self.second)["totals"]["all"],0)
+        click_again=Handler("/q/"+token+"/facebook")
+        self.assertTrue(route(click_again,self.db,"GET"))
+        self.assertEqual(tenant_screens.qr_scan_report(self.db,"british-arena")["totals"]["all"],2)
+        other_token=tenant_screens.rotate_screen_key(self.db,self.second)
+        self.assertEqual(route(Handler("/q/"+other_token+"/facebook"),self.db,"GET"),True)
+        self.assertEqual(tenant_screens.qr_scan_report(self.db,self.second)["totals"]["all"],0)
+        tenant_screens.rotate_screen_key(self.db,"british-arena")
+        old=Handler("/q/"+token+"/facebook")
+        self.assertTrue(route(old,self.db,"GET"))
+        self.assertEqual(old.response[0],404)
+
+    def test_qr_scan_report_is_member_only_and_preview_qr_does_not_track(self):
+        import io
+        class Handler:
+            def __init__(self,path,user):
+                self.path=path;self.user=user;self.response=None
+                self.headers={};self.wfile=io.BytesIO()
+            def current_user(self):
+                return {"username":self.user} if self.user else None
+            def json_response(self,status,payload):self.response=(status,payload)
+            def send_response(self,status):self.response=(status,None)
+            def send_header(self,k,v):self.headers[k]=v
+            def end_headers(self):pass
+        route=tenant_screens.handler_route
+        denied=Handler("/api/organisations/british-arena/screen/qr-stats",None)
+        self.assertTrue(route(denied,self.db,"GET"))
+        self.assertEqual(denied.response[0],401)
+        denied=Handler("/api/organisations/british-arena/screen/qr-stats","nobody")
+        self.assertTrue(route(denied,self.db,"GET"))
+        self.assertEqual(denied.response[0],403)
+        member=Handler("/api/organisations/british-arena/screen/qr-stats","admin")
+        self.assertTrue(route(member,self.db,"GET"))
+        self.assertEqual(member.response[0],200)
+        self.assertEqual(member.response[1]["totals"]["all"],0)
+        base=tenant_screens.get_config(self.db,"british-arena")["settings"]
+        tenant_screens.save_config(self.db,"british-arena",{
+            **base,"qr_enabled":True,"qr_facebook":True,"qr_instagram":False,
+            "facebook_url":"https://facebook.com/BritishArena?utm_campaign=Bar"})
+        preview=Handler("/api/organisations/british-arena/screen/qr/facebook","admin")
+        self.assertTrue(route(preview,self.db,"GET"))
+        self.assertEqual(preview.response[0],200)
+        self.assertEqual(tenant_screens.qr_scan_report(self.db,"british-arena")["totals"]["all"],0)
+
+    def test_qr_scan_analytics_widget_is_present(self):
+        from pathlib import Path
+        editor=(Path(__file__).resolve().parents[1]/"company-dashboard.html").read_text()
+        self.assertIn('id="qr-analytics-panel"',editor)
+        self.assertIn('id="qr-scans-7"',editor)
+        self.assertIn('id="qr-scans-30"',editor)
+        self.assertIn('id="qr-campaign-rows"',editor)
+        self.assertIn('async function refreshQrAnalytics()',editor)
+        self.assertIn('await api(root+"/qr-stats")',editor)
+        self.assertIn('await refreshQrAnalytics()',editor)
+
     def test_font_sizes_default_and_independent_company_publishing(self):
         arena=tenant_screens.get_config(self.db,"british-arena")["settings"]
         self.assertEqual(arena["font_sizes"],{})
