@@ -61,6 +61,13 @@ def init(path):
               FOREIGN KEY(org_id) REFERENCES organisations(id));
             CREATE INDEX IF NOT EXISTS company_qr_scans_day_idx
               ON company_qr_scans(org_id,day);
+            CREATE TABLE IF NOT EXISTS company_follower_baselines(
+              org_id TEXT NOT NULL,
+              network TEXT NOT NULL CHECK(network IN ('facebook','instagram','facebook_likes')),
+              starting_count INTEGER NOT NULL CHECK(starting_count >= 0),
+              started_at INTEGER NOT NULL,
+              PRIMARY KEY(org_id,network),
+              FOREIGN KEY(org_id) REFERENCES organisations(id));
             CREATE TABLE IF NOT EXISTS company_social_counts(
               org_id TEXT PRIMARY KEY,
               facebook_count INTEGER, instagram_count INTEGER,
@@ -294,6 +301,66 @@ def connection_health(path,org):
             "last_attempt_at":row[3] if row else None,
             "status":row[4] if row else "pending"}
 
+FOLLOWER_METRICS=(("facebook","Facebook followers"),
+                  ("instagram","Instagram followers"),
+                  ("facebook_likes","Facebook Page likes"))
+
+
+def _record_first_baselines(path,org,counts,at):
+    """A baseline is immutable after first capture unless a staff member resets it."""
+    with closing(_db(path)) as db:
+        with db:
+            for network,_ in FOLLOWER_METRICS:
+                number=counts.get(network)
+                if type(number) is int and number>=0:
+                    db.execute("""INSERT OR IGNORE INTO company_follower_baselines
+                        (org_id,network,starting_count,started_at) VALUES (?,?,?,?)""",
+                        (org,network,number,at))
+
+
+def follower_growth(path,org):
+    """Change since a real first count (or an explicitly reset baseline)."""
+    current=connection_health(path,org)
+    # Existing tenants may already have a successful cached count before this
+    # feature was installed. Capture that count at first authorised report view.
+    if current["status"]=="connected":
+        _record_first_baselines(path,org,current,int(time.time()))
+    with closing(_db(path)) as db:
+        saved={network:(count,started) for network,count,started in db.execute(
+            """SELECT network,starting_count,started_at FROM company_follower_baselines
+               WHERE org_id=?""",(org,)).fetchall()}
+    metrics=[]
+    for network,label in FOLLOWER_METRICS:
+        starting,started=saved.get(network,(None,None))
+        count=current.get(network)
+        count=count if type(count) is int and count>=0 else None
+        new=count-starting if starting is not None and count is not None else None
+        change_pct=round(100*new/starting,2) if new is not None and starting>0 else None
+        metrics.append({"network":network,"label":label,"starting":starting,
+            "current":count,"new":new,"growth_pct":change_pct,
+            "started_at":started})
+    return {"metrics":metrics,"last_success_at":current["last_success_at"],
+            "status":current["status"]}
+
+
+def reset_follower_baseline(path,org,network):
+    """Start a new measurement period from a freshly synced visible count."""
+    if network not in dict(FOLLOWER_METRICS):
+        raise ValueError("Invalid follower metric")
+    current=connection_health(path,org)
+    count=current.get(network)
+    if current["status"]!="connected" or type(count) is not int or count<0:
+        raise ValueError("A connected social count is required to reset baseline")
+    with closing(_db(path)) as db:
+        with db:
+            db.execute("""INSERT INTO company_follower_baselines
+                (org_id,network,starting_count,started_at) VALUES (?,?,?,?)
+                ON CONFLICT(org_id,network) DO UPDATE SET
+                starting_count=excluded.starting_count,started_at=excluded.started_at""",
+                (org,network,count,int(time.time())))
+    return follower_growth(path,org)
+
+
 def sync_org(path,org):
     """Poll a specific organisation. Do not log tokens, response payloads or URLs."""
     with closing(_db(path)) as db:
@@ -338,6 +405,8 @@ def sync_org(path,org):
                last_attempt_at=excluded.last_attempt_at,status=excluded.status""",
                (org,facebook,instagram,now if status=="connected" else None,now,status,facebook_likes))
     if status=="connected":
+        _record_first_baselines(path,org,{"facebook":facebook,
+             "instagram":instagram,"facebook_likes":facebook_likes},now)
         import tenant_targets
         tenant_targets.after_sync(path,org,{"facebook":facebook,"instagram":instagram,"facebook_likes":facebook_likes})
 
@@ -442,6 +511,20 @@ def handler_route(handler,path,method):
         handler.json_response(200,get_config(path,org,True));return True
     if method=="GET" and action=="qr-stats":
         handler.json_response(200,qr_scan_report(path,org));return True
+    if method=="GET" and action=="growth":
+        handler.json_response(200,follower_growth(path,org));return True
+    if method=="POST" and action=="growth" and len(parts)==6 and parts[5]=="reset":
+        if role not in ("owner","manager") or not handler.same_origin():
+            handler.json_response(403,{"error":"insufficient permissions"});return True
+        try:
+            body=handler.post_body(2000)
+            payload=json.loads(body) if body is not None else {}
+            if not isinstance(payload,dict) or set(payload)!={"network"}:
+                raise ValueError("Invalid baseline reset")
+            handler.json_response(200,reset_follower_baseline(path,org,payload["network"]))
+        except (ValueError,TypeError,AttributeError):
+            handler.json_response(400,{"error":"A connected count is required to reset baseline"})
+        return True
     if method=="GET" and action=="social":
         handler.json_response(200,connection_health(path,org));return True
     if method=="GET" and action=="access":
