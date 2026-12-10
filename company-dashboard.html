@@ -57,6 +57,15 @@ code{word-break:break-all;overflow-wrap:anywhere}
 @media(max-width:1120px){.grid{grid-template-columns:minmax(0,1fr) minmax(280px,.8fr)}.milestone-section .milestone-fields{grid-template-columns:1fr}}
 @media(max-width:780px){.grid{grid-template-columns:1fr}body{padding:20px 14px}.panel{padding:18px}.milestone-channel-body{padding:12px;gap:14px}.milestone-card-head,.milestone-enable{padding:14px}.milestone-sections{padding:13px;gap:12px}.milestone-section{padding:13px}.milestone-section .milestone-fields{grid-template-columns:1fr}}
 
+.qr-analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px}
+.qr-analytics-grid>div{padding:14px;background:#f1f5fd;border:1px solid #dce5f4}
+.qr-analytics-grid span{display:block;font-size:12px;color:#52627b;font-weight:650}
+.qr-analytics-grid strong{display:block;font-size:25px;color:#0B1F55;line-height:1.3;margin-top:5px}
+.qr-table-wrap{overflow:auto;margin-top:12px;border:1px solid #e0e7f1}
+.qr-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.qr-table th,.qr-table td{padding:10px 9px;border-bottom:1px solid #e0e7f1;overflow-wrap:anywhere}
+.qr-table th{background:#f1f5fd;color:#0B1F55}
+.qr-table td:last-child{text-align:right;font-weight:750}
 #preview-dialog{border:0;padding:0;width:min(96vw,1280px);max-width:1280px;background:#fff;color:#13264b}
 #preview-dialog::backdrop{background:rgba(6,15,40,.78)}
 .preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
@@ -134,8 +143,27 @@ code{word-break:break-all;overflow-wrap:anywhere}
 <select id="qr_position"><option value="below">Below follower counts</option><option value="side">Beside follower counts</option></select>
 <label for="qr_size">QR size on TV</label>
 <select id="qr_size"><option value="120">Small</option><option value="180">Medium</option><option value="240">Large</option><option value="280">Extra large</option></select>
-<p class="muted small">Enter the official Facebook and Instagram URLs in TV design above. Only selected networks with a URL will be published. If you change a URL, publish again to update its QR code.</p>
+<p class="muted small">Paste Facebook and Instagram URLs with their UTM parameters into TV design. Published QR codes use tracked redirects. Save draft and publish to update the codes.</p>
 <div id="qr-preview" class="row" aria-label="Saved draft QR previews"></div>
+</section>
+<section class="panel" id="qr-analytics-panel">
+<h2>QR scan analytics</h2>
+<p class="muted">Track visitors opening published TV QR links, grouped by platform and UTM campaign. These are redirects, not unique people or confirmed followers.</p>
+<div class="qr-analytics-grid">
+ <div><span>All-time scans</span><strong id="qr-scans-all">0</strong></div>
+ <div><span>Last 7 days</span><strong id="qr-scans-7">0</strong></div>
+ <div><span>Last 30 days</span><strong id="qr-scans-30">0</strong></div>
+ <div><span>Facebook</span><strong id="qr-scans-facebook">0</strong></div>
+ <div><span>Instagram</span><strong id="qr-scans-instagram">0</strong></div>
+</div>
+<div class="row" style="justify-content:space-between;margin-top:20px">
+ <h3 style="margin:0;font-size:15px">Campaign breakdown</h3>
+ <button type="button" class="secondary" id="qr-refresh">Refresh scans</button>
+</div>
+<div class="qr-table-wrap"><table class="qr-table">
+<thead><tr><th>Platform</th><th>Source</th><th>Medium</th><th>Campaign</th><th>Scans</th></tr></thead>
+<tbody id="qr-campaign-rows"><tr><td colspan="5">No scans recorded yet.</td></tr></tbody></table></div>
+<p class="muted small" id="qr-analytics-updated">Daily totals use UTC. No IP addresses or visitor identities are stored.</p>
 </section>
 <section class="panel">
 <h2>Slides</h2><p class="muted">Add sponsor, event and promotion slides. Upload images directly or paste an HTTPS URL.</p>
@@ -569,6 +597,32 @@ function renderQrPreview(){
 }
 for(const field of ["facebook_url","instagram_url","qr_facebook_label","qr_instagram_label",...qrBools])
  $(field).addEventListener("input",renderQrPreview);
+async function refreshQrAnalytics(){
+ const data=await api(root+"/qr-stats"),totals=data.totals||{};
+ for(const [key,id] of [["all","qr-scans-all"],["last7","qr-scans-7"],
+    ["last30","qr-scans-30"],["facebook","qr-scans-facebook"],
+    ["instagram","qr-scans-instagram"]]){
+   $(id).textContent=Number(totals[key]||0).toLocaleString();
+ }
+ const body=$("qr-campaign-rows");body.replaceChildren();
+ for(const campaign of data.campaigns||[]){
+   const row=document.createElement("tr");
+   for(const field of ["network","source","medium","campaign","scans"]){
+     const cell=document.createElement("td");
+     cell.textContent=field==="scans"?Number(campaign[field]).toLocaleString():
+       campaign[field]||"—";
+     row.append(cell);
+   }
+   body.append(row);
+ }
+ if(!body.childElementCount){
+   const row=document.createElement("tr"),cell=document.createElement("td");
+   cell.colSpan=5;cell.textContent="No scans recorded yet.";row.append(cell);body.append(row);
+ }
+ $("qr-analytics-updated").textContent="Updated "+new Date().toLocaleString()+
+   " · UTC daily totals · Counts are redirects, not unique visitors or confirmed followers.";
+}
+$("qr-refresh").onclick=()=>refreshQrAnalytics().catch(e=>status(e.message,true));
 function drawSlides(){
  const div=$("slides");div.replaceChildren();
  current.slides.forEach((s,i)=>{
@@ -684,6 +738,7 @@ function gather(){
 }
 async function refresh(){
  const config=await api(root+"/config");loadSettings(config.settings);
+ await refreshQrAnalytics();
  $("version").textContent="Draft v"+config.version+" · Published v"+config.published_version;
  const health=await api(root+"/social");
  currentLiveCounts={facebook:health.facebook,instagram:health.instagram,facebook_likes:health.facebook_likes};
