@@ -2,7 +2,7 @@
 <title>Company Social Dashboard</title>
 <style>
 :root{font:15px/1.5 system-ui,sans-serif;color:#111d34;background:#f3f5fa}*{box-sizing:border-box}
-body{max-width:1200px;padding:28px 20px;margin:auto}h1{font-size:26px}h2{font-size:18px}
+body{max-width:1480px;padding:34px 28px;margin:auto}h1{font-size:28px;letter-spacing:-.035em}h2{font-size:19px;letter-spacing:-.02em}
 header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header{justify-content:space-between;margin-bottom:20px}
 a{color:#0B1F55}label{display:block;font-weight:650;margin-top:12px}
@@ -10,14 +10,53 @@ input,textarea,select{display:block;border:1px solid #a8b2c5;background:#fff;bor
 button{background:#0B1F55;border:1px solid #0B1F55;border-radius:0;padding:11px 15px;font:inherit;color:white;cursor:pointer}
 button.secondary{background:white;color:#0B1F55}
 button:disabled{opacity:.5;cursor:default}
-.grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(280px,1fr);gap:18px}
-.panel{padding:22px;background:white;border:1px solid #d6dfec;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(320px,1fr);gap:22px;align-items:start}
+.panel{padding:25px;background:white;border:1px solid #d6dfec;margin-bottom:20px}
 .muted{color:#59667c}.warning{color:#903c1a}.good{color:#17693e}
 code{word-break:break-all;overflow-wrap:anywhere}
 .swatch{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .small{font-size:12px}#result{min-height:28px}
-.slide{border:1px solid #d6dfec;padding:13px;margin:12px 0}
-@media(max-width:780px){.grid{grid-template-columns:1fr}}
+.slide{border:1px solid #d6dfec;padding:16px;margin:12px 0}
+/* Distinct milestone sequences: each social channel is its own section,
+   with separate, numbered milestone cards and grouped controls. */
+#targets{display:grid;gap:24px}
+.milestone-channel{border:1px solid #ccd7e8;background:#f8faff;padding:0;margin:0;overflow:hidden}
+.milestone-channel-head{padding:18px 20px;background:#0B1F55;color:#fff;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.milestone-channel-head h3{margin:0;color:#fff;font-size:17px;line-height:1.3}
+.milestone-channel-count{font-size:12px;color:#d5e3ff;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.milestone-channel-body{padding:20px;display:grid;gap:20px}
+.milestone-card{border:1px solid #cbd6e6;background:#fff;box-shadow:0 3px 14px rgba(11,31,85,.055);margin:0;min-width:0;overflow:hidden}
+.milestone-card-head{padding:17px 20px;background:#edf2fa;border-bottom:1px solid #d5dfee;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.milestone-card-head h4{font-size:16px;margin:0;letter-spacing:-.01em}
+.milestone-number{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;background:#0B1F55;color:#fff;font-weight:800;font-size:13px}
+.milestone-step-meta{display:flex;align-items:center;gap:10px;min-width:0}
+.milestone-step-type{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#4b607d;font-weight:750}
+.milestone-card:nth-child(even) .milestone-number{background:#cf4238}
+.milestone-card:nth-child(even){border-left:4px solid #cf4238}
+.milestone-card:nth-child(odd){border-left:4px solid #0B1F55}
+.milestone-enable{padding:12px 20px;border-bottom:1px solid #e0e7f1;background:#fbfcff}
+.milestone-enable label{margin:0;display:flex;align-items:center;gap:9px;font-weight:700}
+.milestone-enable input[type="checkbox"]{flex:none;margin:0!important}
+.milestone-sections{padding:18px 20px 20px;display:grid;gap:18px}
+.milestone-section{min-width:0;border:1px solid #e0e7f1;background:#fff;padding:16px 18px;display:grid;gap:12px}
+.milestone-section:nth-child(even){background:#fafcff}
+.milestone-section-title{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0B1F55;margin:0 0 2px;padding:0 0 9px;border-bottom:1px solid #dce4f0}
+.milestone-section .milestone-fields{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.milestone-section .milestone-fields > *{min-width:0}
+.milestone-section .milestone-fields > .milestone-wide{grid-column:1/-1}
+.milestone-section label{margin-top:0}
+.milestone-section input:not([type="checkbox"]),.milestone-section textarea,.milestone-section select{margin-top:5px}
+.milestone-section input[type="checkbox"]{width:auto;margin:0}
+.milestone-section .muted.small{margin:0;line-height:1.55}
+.milestone-section img{display:block;max-width:100%;height:auto}
+.milestone-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid #e0e7f1;padding-top:15px}
+.milestone-actions button{flex:0 1 auto}
+.milestone-add{width:100%;background:#fff!important;border:1px dashed #879cbe!important;color:#0B1F55!important;font-weight:700;text-align:center;padding:15px!important}
+.milestone-add:hover{background:#eaf0fb!important}
+.milestone-section input:focus-visible,.milestone-section textarea:focus-visible,.milestone-section select:focus-visible{outline:2px solid #254e99;outline-offset:1px}
+@media(max-width:1120px){.grid{grid-template-columns:minmax(0,1fr) minmax(280px,.8fr)}.milestone-section .milestone-fields{grid-template-columns:1fr}}
+@media(max-width:780px){.grid{grid-template-columns:1fr}body{padding:20px 14px}.panel{padding:18px}.milestone-channel-body{padding:12px;gap:14px}.milestone-card-head,.milestone-enable{padding:14px}.milestone-sections{padding:13px;gap:12px}.milestone-section{padding:13px}.milestone-section .milestone-fields{grid-template-columns:1fr}}
+
 #preview-dialog{border:0;padding:0;width:min(96vw,1280px);max-width:1280px;background:#fff;color:#13264b}
 #preview-dialog::backdrop{background:rgba(6,15,40,.78)}
 .preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
@@ -155,15 +194,28 @@ function renderTargets(){
   const root=current.targets?.[name]||{enabled:false,goal:0,message:"Target reached! Thank you for following us.",animation:"confetti"};
   const {next_targets,...first}=root;
   const steps=[first,...(Array.isArray(next_targets)?next_targets:[])];
-  const group=document.createElement("section");group.className="slide";
+  const group=document.createElement("section");group.className="milestone-channel";
+  const groupHead=document.createElement("div");groupHead.className="milestone-channel-head";
   const heading=document.createElement("h3");heading.textContent=label+" · milestone sequence";
-  group.append(heading);
+  const channelCount=document.createElement("span");channelCount.className="milestone-channel-count";
+  channelCount.textContent=steps.length+" "+(steps.length===1?"milestone":"milestones");
+  groupHead.append(heading,channelCount);
+  const groupBody=document.createElement("div");groupBody.className="milestone-channel-body";
+  group.append(groupHead,groupBody);
   for(let index=0;index<steps.length;index++){
   const value=steps[index];
-  const block=document.createElement("div");block.className="slide";
-  const stepTitle=document.createElement("strong");
-  stepTitle.textContent="Milestone "+(index+1)+(index===0?" · first target":" · next target");
-  block.append(stepTitle);
+  const block=document.createElement("article");block.className="milestone-card";
+  const cardHead=document.createElement("div");cardHead.className="milestone-card-head";
+  const cardInfo=document.createElement("div");cardInfo.className="milestone-step-meta";
+  const stepNumber=document.createElement("span");stepNumber.className="milestone-number";
+  stepNumber.textContent=index+1;
+  const stepText=document.createElement("div");
+  const stepTitle=document.createElement("h4");
+  stepTitle.textContent="Milestone "+(index+1);
+  const stepType=document.createElement("div");stepType.className="milestone-step-type";
+  stepType.textContent=index===0?"First target":"Next target";
+  stepText.append(stepTitle,stepType);cardInfo.append(stepNumber,stepText);cardHead.append(cardInfo);
+  block.append(cardHead);
   const enableLabel=document.createElement("label");
   const enable=document.createElement("input");enable.type="checkbox";enable.checked=value.enabled===true;
   enable.style.cssText="display:inline;width:auto;margin-right:8px";
@@ -352,10 +404,34 @@ function renderTargets(){
     const remaining=Number.isInteger(live)&&live<target.goal?target.goal-live:Math.min(22,target.goal);
     openMilestonePreview(name,label,target,"social-countdown-preview",remaining);
   });
-  block.append(enableLabel,goalLabel,msgLabel,animLabel,imageOnlyHelp,imageLabel,durationLabel,
-    teaserToggleLabel,teaserIntervalLabel,teaserStyleLabel,teaserHint,previewTeaser,
-    timerToggleLabel,timerTextLabel,timerExample,
-    countdownToggleLabel,countdownTextLabel,countdownExample,preview,previewCountdown);
+  // Give each milestone a distinct hierarchy without changing the existing
+  // inputs, saved values, previews or event handlers.
+  const enableBar=document.createElement("div");enableBar.className="milestone-enable";
+  enableBar.append(enableLabel);block.append(enableBar);
+  const sections=document.createElement("div");sections.className="milestone-sections";
+  const makeSection=(title,entries,wide=[])=>{
+    const section=document.createElement("section");section.className="milestone-section";
+    const titleEl=document.createElement("h5");titleEl.className="milestone-section-title";titleEl.textContent=title;
+    const fields=document.createElement("div");fields.className="milestone-fields";
+    for(const node of entries){
+      if(wide.includes(node))node.classList.add("milestone-wide");
+      fields.append(node);
+    }
+    section.append(titleEl,fields);sections.append(section);
+    return section;
+  };
+  makeSection("01 · Target & celebration",[goalLabel,msgLabel,animLabel,imageOnlyHelp,durationLabel],
+    [msgLabel,imageOnlyHelp]);
+  makeSection("02 · Celebration artwork",[imageLabel],[imageLabel]);
+  makeSection("03 · Teaser reveal",[teaserToggleLabel,teaserStyleLabel,teaserIntervalLabel,teaserHint,previewTeaser],
+    [teaserToggleLabel,teaserHint,previewTeaser]);
+  makeSection("04 · Celebration timer",[timerToggleLabel,timerTextLabel,timerExample],
+    [timerToggleLabel,timerTextLabel,timerExample]);
+  makeSection("05 · Live target countdown",[countdownToggleLabel,countdownTextLabel,countdownExample],
+    [countdownToggleLabel,countdownTextLabel,countdownExample]);
+  const actions=document.createElement("div");actions.className="milestone-actions";
+  actions.append(preview,previewCountdown);
+  sections.append(actions);block.append(sections);
   if(index>0){
    const remove=document.createElement("button");remove.type="button";remove.className="secondary";
    remove.textContent="Remove milestone "+(index+1);remove.disabled=!editable;
@@ -365,9 +441,9 @@ function renderTargets(){
        ...steps[0],...(steps.length>1?{next_targets:steps.slice(1)}:{})}};
      renderTargets();
    };
-   block.append(remove);
+   actions.append(remove);
   }
-  group.append(block);sync();
+  groupBody.append(block);sync();
   }
   const add=document.createElement("button");add.type="button";add.className="secondary";
   add.textContent="+ Add next "+label+" target";
@@ -386,7 +462,8 @@ function renderTargets(){
       ...steps[0],next_targets:steps.slice(1)}};
     renderTargets();
   };
-  group.append(add);holder.append(group);
+  add.classList.add("milestone-add");
+  groupBody.append(add);holder.append(group);
  }
 }
 let current={slides:[]},editable=true;
