@@ -9,7 +9,7 @@ import os
 import secrets
 import sqlite3
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 from contextlib import closing
 
 import tenant_meta
@@ -49,6 +49,18 @@ def init(path):
               org_id TEXT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE,
               created_at INTEGER NOT NULL,
               FOREIGN KEY(org_id) REFERENCES organisations(id));
+            CREATE TABLE IF NOT EXISTS company_qr_scans(
+              org_id TEXT NOT NULL,
+              day TEXT NOT NULL,
+              network TEXT NOT NULL,
+              source TEXT NOT NULL,
+              medium TEXT NOT NULL,
+              campaign TEXT NOT NULL,
+              scans INTEGER NOT NULL DEFAULT 0,
+              PRIMARY KEY(org_id,day,network,source,medium,campaign),
+              FOREIGN KEY(org_id) REFERENCES organisations(id));
+            CREATE INDEX IF NOT EXISTS company_qr_scans_day_idx
+              ON company_qr_scans(org_id,day);
             CREATE TABLE IF NOT EXISTS company_social_counts(
               org_id TEXT PRIMARY KEY,
               facebook_count INTEGER, instagram_count INTEGER,
@@ -144,6 +156,59 @@ def qr_target(settings,network):
     except (ValueError,TypeError):
         return None
     return config[network+"_url"].strip() or None
+
+def tracked_qr_url(screen_key,network):
+    """Public QR points at the on-site redirect, never directly to Meta."""
+    if network not in ("facebook","instagram"):
+        raise ValueError("Unsupported QR network")
+    return os.environ["PUBLIC_ORIGIN"].rstrip("/")+"/q/"+screen_key+"/"+network
+
+
+def record_qr_scan(path,org,network,destination):
+    """Aggregate redirect counts by UTC day and published UTM labels; no PII."""
+    query=parse_qs(urlsplit(destination).query,keep_blank_values=True)
+    def utm(name):
+        return (query.get("utm_"+name,[""])[0] or "")[:100]
+    day=time.strftime("%Y-%m-%d",time.gmtime())
+    with closing(_db(path)) as db:
+        with db:
+            db.execute("""INSERT INTO company_qr_scans
+                (org_id,day,network,source,medium,campaign,scans)
+                VALUES(?,?,?,?,?,?,1)
+                ON CONFLICT(org_id,day,network,source,medium,campaign)
+                DO UPDATE SET scans=scans+1""",
+                (org,day,network,utm("source"),utm("medium"),utm("campaign")))
+
+
+def qr_scan_report(path,org):
+    """Return aggregated scan totals and breakdowns scoped to this company."""
+    today=time.strftime("%Y-%m-%d",time.gmtime())
+    with closing(_db(path)) as db:
+        rows=db.execute("""SELECT day,network,source,medium,campaign,scans
+            FROM company_qr_scans WHERE org_id=? ORDER BY day DESC""",(org,)).fetchall()
+    from datetime import date,timedelta
+    cutoff7=(date.fromisoformat(today)-timedelta(days=6)).isoformat()
+    cutoff30=(date.fromisoformat(today)-timedelta(days=29)).isoformat()
+    totals={"all":0,"last7":0,"last30":0,"facebook":0,"instagram":0}
+    campaigns={}
+    daily={}
+    for day,network,source,medium,campaign,count in rows:
+        totals["all"]+=count
+        totals[network]+=count
+        if day>=cutoff7:totals["last7"]+=count
+        if day>=cutoff30:totals["last30"]+=count
+        key=(network,source,medium,campaign)
+        campaigns[key]=campaigns.get(key,0)+count
+        daily[day]=daily.get(day,0)+count
+    return {"totals":totals,
+        "campaigns":[{"network":key[0],"source":key[1],"medium":key[2],
+                      "campaign":key[3],"scans":count}
+                     for key,count in sorted(campaigns.items(),
+                         key=lambda item:-item[1])[:50]],
+        "daily":[{"day":day,"scans":count} for day,count in
+                 sorted(daily.items(),reverse=True)[:30]],
+        "timezone":"UTC","count_type":"redirects"}
+
 
 def qr_svg(url):
     """Render a local, offline, scannable SVG QR. No third-party request."""
@@ -317,6 +382,22 @@ def _serve_svg(handler,svg):
 
 def handler_route(handler,path,method):
     parts=handler.path.split("?",1)[0].strip("/").split("/")
+    # Public scan links use the same opaque, revocable TV token. Only a
+    # published and enabled network may redirect. Never accept a URL parameter
+    # as the redirect destination (open redirect protection).
+    if len(parts)==3 and parts[0]=="q" and method=="GET":
+        org=screen_org(path,parts[1])
+        target=qr_target(get_config(path,org,True)["settings"],parts[2]) if org else None
+        if not target:
+            handler.json_response(404,{"error":"QR link unavailable"});return True
+        record_qr_scan(path,org,parts[2],target)
+        handler.send_response(302)
+        handler.send_header("Location",target)
+        handler.send_header("Cache-Control","no-store, private")
+        handler.send_header("Referrer-Policy","no-referrer")
+        handler.send_header("X-Content-Type-Options","nosniff")
+        handler.end_headers()
+        return True
     if len(parts)==5 and parts[:2]==["api","screens"] and parts[3]=="qr" and method=="GET":
         org=screen_org(path,parts[2])
         if not org:
@@ -324,7 +405,7 @@ def handler_route(handler,path,method):
         target=qr_target(get_config(path,org,True)["settings"],parts[4])
         if not target:
             handler.json_response(404,{"error":"QR code not available"});return True
-        _serve_svg(handler,qr_svg(target))
+        _serve_svg(handler,qr_svg(tracked_qr_url(parts[2],parts[4])))
         return True
     # Public display accesses ONLY opaque screen-key endpoints.
     if len(parts)==3 and parts[:2]==["api","screens"] and method=="GET":
@@ -359,6 +440,8 @@ def handler_route(handler,path,method):
         handler.json_response(200,get_config(path,org));return True
     if method=="GET" and action=="published":
         handler.json_response(200,get_config(path,org,True));return True
+    if method=="GET" and action=="qr-stats":
+        handler.json_response(200,qr_scan_report(path,org));return True
     if method=="GET" and action=="social":
         handler.json_response(200,connection_health(path,org));return True
     if method=="GET" and action=="access":
