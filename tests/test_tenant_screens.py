@@ -260,6 +260,112 @@ class CompanyScreenTests(unittest.TestCase):
         self.assertIn('await api(root+"/qr-stats")',editor)
         self.assertIn('await refreshQrAnalytics()',editor)
 
+    def test_follower_growth_tracks_net_change_from_first_real_count(self):
+        start={"status":"connected","facebook":500,"instagram":200,
+               "facebook_likes":100,"last_success_at":1000}
+        with patch.object(tenant_screens,"connection_health",return_value=start):
+            first=tenant_screens.follower_growth(self.db,"british-arena")
+        metrics={m["network"]:m for m in first["metrics"]}
+        self.assertEqual(metrics["facebook"]["starting"],500)
+        self.assertEqual(metrics["facebook"]["current"],500)
+        self.assertEqual(metrics["facebook"]["new"],0)
+        self.assertEqual(metrics["facebook"]["growth_pct"],0)
+        current={**start,"facebook":610,"instagram":220,"facebook_likes":95}
+        with patch.object(tenant_screens,"connection_health",return_value=current):
+            updated=tenant_screens.follower_growth(self.db,"british-arena")
+        metrics={m["network"]:m for m in updated["metrics"]}
+        self.assertEqual(metrics["facebook"]["starting"],500)
+        self.assertEqual(metrics["facebook"]["current"],610)
+        self.assertEqual(metrics["facebook"]["new"],110)
+        self.assertEqual(metrics["facebook"]["growth_pct"],22)
+        self.assertEqual(metrics["instagram"]["growth_pct"],10)
+        self.assertEqual(metrics["facebook_likes"]["new"],-5)
+        self.assertEqual(metrics["facebook_likes"]["growth_pct"],-5)
+        with patch.object(tenant_screens,"connection_health",return_value=current):
+            other=tenant_screens.follower_growth(self.db,self.second)
+        self.assertEqual({m["network"]:m for m in other["metrics"]}["facebook"]["starting"],610)
+        with patch.object(tenant_screens,"connection_health",return_value=current):
+            reset=tenant_screens.reset_follower_baseline(self.db,"british-arena","facebook")
+        facebook={m["network"]:m for m in reset["metrics"]}["facebook"]
+        self.assertEqual(facebook["starting"],610)
+        self.assertEqual(facebook["new"],0)
+        self.assertEqual(facebook["growth_pct"],0)
+
+    def test_follower_growth_avoids_fabricated_counts_and_zero_denominator(self):
+        disconnected={"status":"not_connected","facebook":None,"instagram":None,
+                     "facebook_likes":None,"last_success_at":None}
+        with patch.object(tenant_screens,"connection_health",return_value=disconnected):
+            empty=tenant_screens.follower_growth(self.db,"british-arena")
+            with self.assertRaises(ValueError):
+                tenant_screens.reset_follower_baseline(self.db,"british-arena","facebook")
+        self.assertTrue(all(m["starting"] is None and m["growth_pct"] is None
+                            for m in empty["metrics"]))
+        zero={**disconnected,"status":"connected","facebook":0}
+        with patch.object(tenant_screens,"connection_health",return_value=zero):
+            metrics=tenant_screens.follower_growth(self.db,"british-arena")
+        fb={m["network"]:m for m in metrics["metrics"]}["facebook"]
+        self.assertEqual(fb["starting"],0)
+        self.assertIsNone(fb["growth_pct"])
+        with patch.object(tenant_screens,"connection_health",return_value={
+            **zero,"facebook":120}):
+            later=tenant_screens.follower_growth(self.db,"british-arena")
+        fb={m["network"]:m for m in later["metrics"]}["facebook"]
+        self.assertEqual(fb["new"],120)
+        self.assertIsNone(fb["growth_pct"])
+        with self.assertRaises(ValueError):
+            tenant_screens.reset_follower_baseline(self.db,"british-arena","unrecognised")
+
+    def test_follower_growth_routes_require_membership_and_authorisation(self):
+        class Handler:
+            def __init__(self,user=None,origin=True,body=b'{"network":"facebook"}'):
+                self.username=user;self.origin=origin;self.body=body;self.result=None
+            def current_user(self):
+                return {"username":self.username} if self.username else None
+            def json_response(self,status,body):self.result=(status,body)
+            def same_origin(self):return self.origin
+            def post_body(self,limit):return self.body
+        path="/api/organisations/british-arena/screen/growth"
+        anon=Handler()
+        # The routing handler reads self.path, exactly as the HTTP server does.
+        anon.path=path
+        self.assertTrue(tenant_screens.handler_route(anon,self.db,"GET"))
+        self.assertEqual(anon.result[0],401)
+        stranger=Handler("nobody");stranger.path=path
+        self.assertTrue(tenant_screens.handler_route(stranger,self.db,"GET"))
+        self.assertEqual(stranger.result[0],403)
+        admin=Handler("admin");admin.path=path
+        with patch.object(tenant_screens,"connection_health",return_value={
+            "status":"connected","facebook":555,"instagram":None,
+            "facebook_likes":None,"last_success_at":100}):
+            self.assertTrue(tenant_screens.handler_route(admin,self.db,"GET"))
+            self.assertEqual(admin.result[0],200)
+            reset=Handler("admin",False);reset.path=path+"/reset"
+            self.assertTrue(tenant_screens.handler_route(reset,self.db,"POST"))
+            self.assertEqual(reset.result[0],403)
+            reset.origin=True
+            self.assertTrue(tenant_screens.handler_route(reset,self.db,"POST"))
+            self.assertEqual(reset.result[0],200)
+            self.assertEqual(reset.result[1]["metrics"][0]["starting"],555)
+        invalid=Handler("admin");invalid.path=path+"/reset"
+        invalid.body=b'{"network":"not-a-network"}'
+        self.assertTrue(tenant_screens.handler_route(invalid,self.db,"POST"))
+        self.assertEqual(invalid.result[0],400)
+
+    def test_follower_growth_dashboard_contains_real_stats_controls(self):
+        from pathlib import Path
+        ui=(Path(__file__).resolve().parents[1]/"company-dashboard.html").read_text()
+        self.assertIn('id="follower-growth-panel"',ui)
+        self.assertIn('id="follower-growth-cards"',ui)
+        self.assertIn('id="growth-refresh"',ui)
+        self.assertIn('async function refreshFollowerGrowth()',ui)
+        self.assertIn('await api(root+"/growth")',ui)
+        self.assertIn('await api(root+"/growth/reset","POST"',ui)
+        self.assertIn("metric.growth_pct",ui)
+        self.assertIn("metric.starting",ui)
+        self.assertIn("metric.current",ui)
+        self.assertIn("metric.new",ui)
+        self.assertIn("Reset starting count",ui)
+
     def test_font_sizes_default_and_independent_company_publishing(self):
         arena=tenant_screens.get_config(self.db,"british-arena")["settings"]
         self.assertEqual(arena["font_sizes"],{})
