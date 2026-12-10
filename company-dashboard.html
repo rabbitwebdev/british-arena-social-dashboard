@@ -66,6 +66,18 @@ code{word-break:break-all;overflow-wrap:anywhere}
 .qr-table th,.qr-table td{padding:10px 9px;border-bottom:1px solid #e0e7f1;overflow-wrap:anywhere}
 .qr-table th{background:#f1f5fd;color:#0B1F55}
 .qr-table td:last-child{text-align:right;font-weight:750}
+.growth-grid{display:grid;gap:12px}
+.growth-card{border:1px solid #d6dfec;background:#f9fbff;padding:15px 16px}
+.growth-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.growth-head strong{font-size:15px}
+.growth-data{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.growth-stat{padding:10px;background:#fff;border:1px solid #e2e8f2;min-width:0}
+.growth-stat small{display:block;font-size:11px;color:#59667c}
+.growth-stat b{font-size:20px;color:#0B1F55;overflow-wrap:anywhere}
+.growth-stat .growth-positive{color:#17693e}
+.growth-stat .growth-negative{color:#a12f29}
+.growth-foot{font-size:12px;color:#59667c;margin:10px 0 0}
+@media(max-width:780px){.growth-data{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #preview-dialog{border:0;padding:0;width:min(96vw,1280px);max-width:1280px;background:#fff;color:#13264b}
 #preview-dialog::backdrop{background:rgba(6,15,40,.78)}
 .preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
@@ -174,6 +186,17 @@ code{word-break:break-all;overflow-wrap:anywhere}
 </div>
 <div>
 <section class="panel"><h2>Connection health</h2><p id="health" class="muted">Loading…</p><div id="social" class="row"></div><p><a href="/organisations">Manage Facebook / Instagram connection</a></p></section>
+<section class="panel" id="follower-growth-panel">
+<h2>Follower growth</h2>
+<p class="muted">Track progress from the first recorded social count, or reset an individual starting point when a new campaign begins.</p>
+<div id="follower-growth-cards" class="growth-grid">
+ <p class="muted">Loading real follower counts…</p>
+</div>
+<p class="muted small" id="follower-growth-note">New followers = current count minus starting count. Growth % = new followers ÷ starting count × 100.</p>
+<div class="row" style="margin-top:14px">
+ <button class="secondary" id="growth-refresh" type="button">Refresh stats</button>
+</div>
+</section>
 <section class="panel"><h2>TV screen access</h2>
 <p class="muted">Generate a private display link for the TV or Raspberry Pi. Anyone with the link can view published screen content and aggregate follower counts.</p>
 <p id="key-status" class="muted"></p>
@@ -623,6 +646,60 @@ async function refreshQrAnalytics(){
    " · UTC daily totals · Counts are redirects, not unique visitors or confirmed followers.";
 }
 $("qr-refresh").onclick=()=>refreshQrAnalytics().catch(e=>status(e.message,true));
+async function refreshFollowerGrowth(){
+ const data=await api(root+"/growth");
+ const holder=$("follower-growth-cards");holder.replaceChildren();
+ for(const metric of data.metrics||[]){
+   const card=document.createElement("section");card.className="growth-card";
+   const top=document.createElement("div");top.className="growth-head";
+   const name=document.createElement("strong");name.textContent=metric.label;
+   const reset=document.createElement("button");reset.className="secondary";
+   reset.type="button";reset.textContent="Reset starting count";
+   reset.disabled=!editable||metric.current===null||data.status!=="connected";
+   reset.onclick=async()=>{
+     if(!confirm("Set the starting "+metric.label+" count to the current "+
+                 Number(metric.current).toLocaleString()+"? This begins a new growth period."))return;
+     try{
+       await api(root+"/growth/reset","POST",{network:metric.network});
+       await refreshFollowerGrowth();
+       status(metric.label+" starting count reset.");
+     }catch(error){status(error.message,true)}
+   };
+   top.append(name,reset);card.append(top);
+   const nums=document.createElement("div");nums.className="growth-data";
+   const values=[
+     ["Starting",metric.starting],
+     ["Current",metric.current],
+     ["New followers",metric.new],
+     ["Growth",metric.growth_pct]
+   ];
+   for(const [label,value] of values){
+     const cell=document.createElement("div");cell.className="growth-stat";
+     const small=document.createElement("small");small.textContent=label;
+     const big=document.createElement("b");
+     if(value===null||value===undefined)big.textContent="—";
+     else if(label==="Growth"){
+       big.textContent=(value>0?"+":"")+Number(value).toLocaleString(undefined,{maximumFractionDigits:2})+"%";
+       big.className=value>0?"growth-positive":value<0?"growth-negative":"";
+     }else if(label==="New followers"){
+       big.textContent=(value>0?"+":"")+Number(value).toLocaleString();
+       big.className=value>0?"growth-positive":value<0?"growth-negative":"";
+     }else big.textContent=Number(value).toLocaleString();
+     cell.append(small,big);nums.append(cell);
+   }
+   card.append(nums);
+   const foot=document.createElement("p");foot.className="growth-foot";
+   foot.textContent=metric.started_at?
+     "Tracking since "+new Date(metric.started_at*1000).toLocaleString()+
+     (metric.starting===0?" · Percentage available when starting count exceeds zero.":""):
+     "Awaiting the first successfully synced count.";
+   card.append(foot);holder.append(card);
+ }
+ $("follower-growth-note").textContent="New followers = current minus starting count. "+
+   "Growth % = new followers ÷ starting count × 100. "+
+   "These are net changes since the baseline, not total follows or QR conversions.";
+}
+$("growth-refresh").onclick=()=>refreshFollowerGrowth().catch(e=>status(e.message,true));
 function drawSlides(){
  const div=$("slides");div.replaceChildren();
  current.slides.forEach((s,i)=>{
@@ -754,6 +831,7 @@ async function refresh(){
  if(company)document.querySelector("h1").textContent=company.name+" · Dashboard";
  const role=orgs.find(o=>o.id===org)?.role;
  editable=role==="owner"||role==="manager";
+ await refreshFollowerGrowth();
  for(const field of fields)$(field).disabled=!editable;
  $("logo-file").disabled=!editable;
  $("remove-logo").disabled=!editable;
@@ -789,6 +867,7 @@ $("rotate").onclick=async()=>{if(!$("rotate").disabled){
 }};
 $("copy-url").onclick=()=>navigator.clipboard.writeText($("url").value).then(()=>status("Display link copied."),()=>status("Select and copy the link manually.",true));
 refresh().catch(e=>status(e.message,true));
+setInterval(()=>refreshFollowerGrowth().catch(()=>{}),30000);
 setInterval(async()=>{try{const social=await api(root+"/social");$("social").textContent="Facebook: "+(social.facebook??"—")+" · Instagram: "+(social.instagram??"—");
 $("health").textContent=social.status.replaceAll("_"," ")+(social.last_success_at?" · Last synced "+new Date(social.last_success_at*1000).toLocaleString():"")}catch(e){}},30000);
 </script></html>
